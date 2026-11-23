@@ -9,15 +9,15 @@ Built for the Heads Up Hackathon (Even Realities × TVM Ventures × Daos Hub), t
 The G2 display is 576 x 288 pixels, monochrome green. One card at a time:
 
 ```
-Niteesh · Wants you to call at 4
-AI draft · asks question · time today
->1 Yes, 4 works  2 Make it 5
- 3 Not today     M Mute 1h
+Niteesh · Asks if 4:15 works for the…
+> Yes, 4:15 works, see you then
+  AI draft · hold: speak
+1/3 check facts  ring: next  tap: send
 ```
 
 - Line 1: who, and a one-line gist of what they want.
-- Line 2: the "AI draft" label and why this chat was picked.
-- Lines 3-4: three drafts and "Mute 1h". `>` is the selection. A `!` before a draft means "check before sending" (see Privacy & safety).
+- Lines 2-3: the selected draft, always in full (wrapped, never cut). A draft that cannot be shown whole cannot be sent.
+- Line 4: which draft (1/3), "check facts" when the draft needs a read before sending (see Privacy & safety), and the hints. The ring moves through the drafts, then "Mute 1h", then refresh.
 - After a tap: "Sending in 5 s" (double-tap cancels), then "Sent to <name>" (double-tap takes it back for 60 s).
 
 ## How it works
@@ -92,10 +92,10 @@ Optional settings in `backend/.env` (see `backend/.env.example`): `PORT`, `GLANC
 - **No storage of message text.** Message bodies are kept in memory only. Logs hold event names, ids and timings, never message text; in production (`NODE_ENV=production`) error details are left out too.
 - **Voice stays local.** Speech is turned into text on your computer by whisper.cpp; the recording is a temporary file removed right after.
 - **You always send.** Nothing goes out without your tap, every draft is labelled "AI draft", and the 5 s cancel and 60 s take-back windows are there for mistakes.
-- **What "!" means.** A rule-based check (no AI) compares each draft with the chat. If the draft has a name, number, time or day that is not in the chat, it gets a `!`: read it before you send. A dictated reply that gains such a detail when tidied keeps your raw words. The check can miss things and can flag harmless drafts; it is a prompt to read, not a guarantee.
+- **What "check facts" means.** A rule-based check (no AI) compares each draft with the chat. If the draft has a name, number, time or day that is not in the chat, the card shows "check facts" on it: read it before you send. A dictated reply that gains such a detail when tidied keeps your raw words. The check can miss things and can flag harmless drafts; it is a prompt to read, not a guarantee.
 - **Privacy screen.** Ring up at the top of the card shows which chats are opted in, what goes to Claude, and which models are used.
 - **Your token and your network.** `GLR_TOKEN` is built into the app bundle (`app/dist`) at build time, so anyone who has your build has your token: never publish your own `app/dist`, and run `setup-token.sh` again (then rebuild) if it leaks. Adding hosts to `GLANCEREPLY_HOSTS` or origins to `GLANCEREPLY_ORIGINS` opens the backend to those addresses; add only addresses on a network you trust.
-- **How we thought about risk.** We used the NIST AI RMF (map, measure, manage) as a checklist: the main risks are a wrong draft going out and private text leaving the device, which is why there are human approval, the "!" check, opt-in chats and the cancel/take-back windows. We kept the EU AI Act transparency idea in mind by labelling AI drafts on the card. For GDPR-style data minimisation, only opted-in text is processed and none is stored. In line with the FTC Act Section 5 rule against deceptive claims, this README does not promise that drafts are always right: they are suggestions you review. This is a hackathon project, not a certified or audited product.
+- **How we thought about risk.** We used the NIST AI RMF (map, measure, manage) as a checklist: the main risks are a wrong draft going out and private text leaving the device, which is why there are human approval, the "check facts" flag, opt-in chats and the cancel/take-back windows. We kept the EU AI Act transparency idea in mind by labelling AI drafts on the card. For GDPR-style data minimisation, only opted-in text is processed and none is stored. In line with the FTC Act Section 5 rule against deceptive claims, this README does not promise that drafts are always right: they are suggestions you review. This is a hackathon project, not a certified or audited product.
 
 ## What existed before Nov 23
 - Libraries: Even Hub SDK, GramJS (Telegram), Anthropic SDK, whisper.cpp.
