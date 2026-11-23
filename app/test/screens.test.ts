@@ -102,6 +102,9 @@ describe('content', () => {
   it('selection marker moves', () => {
     expect(render({ kind: 'card', card: card(), sel: 3 })[3]).toContain('>M Mute 1h')
   })
+  it('no glyph the glasses font lacks (U+2713 drew blank in the simulator)', () => {
+    for (const [, sc] of screens) for (const l of render(sc)) expect(l).not.toMatch(/\u2713/)
+  })
   it('empty transcript says retry', () => {
     expect(render({ kind: 'transcript', raw: '', tidy: null, showTidy: false })[0]).toBe("Didn't catch that - hold to retry")
   })

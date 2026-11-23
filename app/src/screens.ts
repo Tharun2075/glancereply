@@ -129,7 +129,7 @@ export function render(s: Screen): string[] {
       ]
     case 'sent':
       return [
-        clip(`Sent ✓ to ${s.name}`),
+        clip(`Sent to ${s.name}`),
         `Take back: double-tap (${s.secs}s)`,
         'Tap: next card',
       ]
