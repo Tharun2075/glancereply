@@ -122,6 +122,8 @@ describe('api (§5)', () => {
       cancelWindowSec: 0.04,
     });
     for (const k of ['sentToClaude', 'models', 'logs']) expect(p[k]).toBeTruthy();
+    const evil = await app.inject({ method: 'GET', url: '/privacy', headers: { host: 'evil.example:18787' } });
+    expect(evil.statusCode).toBe(421); // DNS-rebinding guard
   });
 
   it('6 WS /stt: real whisper-cli turns invoice.pcm into text; /ws gets inbox pushes', async () => {

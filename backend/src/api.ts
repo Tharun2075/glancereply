@@ -24,6 +24,11 @@ export interface App {
   broadcastSend: (state: SendPublic) => void;
 }
 
+/** 60 s of 16 kHz s16le mono; a longer utterance closes the socket. */
+export const MAX_UTTERANCE_BYTES = 60 * 32000;
+/** Host header allowlist (DNS-rebinding guard); extra hosts via GLANCEREPLY_HOSTS (comma list). */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', ...(process.env.GLANCEREPLY_HOSTS ?? '').split(',').filter(Boolean)]);
+
 const NO_KEY_HINT = 'No Claude key: store it with secret-put glancereply-api glancereply, then restart';
 
 function str(v: unknown): string | null {
@@ -42,7 +47,11 @@ export async function buildApp(deps: AppDeps): Promise<App> {
 
   const app = Fastify({ logger: false });
   await app.register(cors, { origin: '*', methods: ['GET', 'POST', 'OPTIONS'] });
-  await app.register(websocket);
+  await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
+  app.addHook('onRequest', async (req, reply) => {
+    const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+    if (!LOCAL_HOSTS.has(host)) return reply.code(421).send({ error: 'bad_host' });
+  });
 
   const push = (msg: object): void => {
     const data = JSON.stringify(msg);
@@ -182,8 +191,15 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     let bytes = 0;
     socket.on('message', (data: Buffer, isBinary: boolean) => {
       if (isBinary) {
-        chunks.push(Buffer.from(data));
         bytes += data.length;
+        if (bytes > MAX_UTTERANCE_BYTES) {
+          log('stt_too_long', { bytes });
+          socket.send(JSON.stringify({ type: 'error', bytes, error: 'audio_too_long' }));
+          socket.close(1009);
+          chunks = [];
+          return;
+        }
+        chunks.push(Buffer.from(data));
         return;
       }
       if (data.toString() !== 'end') return;
