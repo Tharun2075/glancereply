@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+*.session
+*.log
+spike/out/
+models/
+.DS_Store
