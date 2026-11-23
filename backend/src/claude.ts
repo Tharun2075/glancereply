@@ -29,11 +29,14 @@ export class NotOptedIn extends Error {
 }
 
 export function anthropicLlm(apiKey: string): Llm {
-  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 20000 });
+  const client = new Anthropic({ apiKey, maxRetries: 1, timeout: 30000 });
   return async ({ model, maxTokens, system, user }) => {
+    // Thinking off: with it on, the model can spend the whole token budget thinking and return no text.
+    // Sonnet 5.5 turns it off with 'between_tools' (no tools here, so no thinking); Haiku takes 'disabled'.
     const res = await client.messages.create({
       model,
       max_tokens: maxTokens,
+      thinking: model.includes('sonnet') ? { type: 'between_tools' } : { type: 'disabled' },
       system,
       messages: [{ role: 'user', content: user }],
     });
@@ -143,7 +146,7 @@ export class Brain {
       .join('\n\n');
     let ranked: RankedChat[];
     const parsed = parseJson<{ ranked?: { index?: unknown; score?: unknown; reasons?: unknown }[] }>(
-      await this.need()({ model: MODELS.rank, maxTokens: 800, system: RANK_SYSTEM, user }),
+      await this.need()({ model: MODELS.rank, maxTokens: 1500, system: RANK_SYSTEM, user }),
     );
     const seen = new Map<number, RankedChat>();
     for (const r of parsed?.ranked ?? []) {
@@ -165,9 +168,11 @@ export class Brain {
     const llm = this.need();
     const threadText = chat.messages.map((m) => m.text).join('\n');
     const user = ['Thread (oldest first):', ...chat.messages.map((m) => `${chat.sender}: ${m.text}`)].join('\n');
-    const parsed = parseJson<{ gist?: unknown; drafts?: { text?: unknown; check?: unknown }[] }>(
-      await llm({ model: MODELS.draft, maxTokens: 400, system: DRAFT_SYSTEM, user }),
-    );
+    type DraftReply = { gist?: unknown; drafts?: { text?: unknown; check?: unknown }[] };
+    const ask = async () => parseJson<DraftReply>(await llm({ model: MODELS.draft, maxTokens: 1000, system: DRAFT_SYSTEM, user }));
+    // One retry when the reply has no usable drafts (cut-off or non-JSON), before falling back to stock replies.
+    let parsed = await ask();
+    if (!Array.isArray(parsed?.drafts) || parsed.drafts.length === 0) parsed = await ask();
     const lastText = chat.messages.at(-1)?.text ?? '';
     const gist = typeof parsed?.gist === 'string' && parsed.gist.trim() ? clip(parsed.gist, 40) : clip(lastText, 40);
     const drafts: Draft[] = [];
@@ -191,7 +196,7 @@ export class Brain {
     const llm = this.need();
     const rawClean = clip(raw, 60);
     const parsed = parseJson<{ text?: unknown; check?: unknown }>(
-      await llm({ model: MODELS.tidy, maxTokens: 200, system: TIDY_SYSTEM, user: raw }),
+      await llm({ model: MODELS.tidy, maxTokens: 400, system: TIDY_SYSTEM, user: raw }),
     );
     const hasFacts = factTokens(raw).size > 0;
     if (typeof parsed?.text !== 'string' || !parsed.text.trim()) return { text: rawClean, check: hasFacts, tidied: false };

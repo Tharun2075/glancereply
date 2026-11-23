@@ -20,7 +20,7 @@ describe('claude (§8)', () => {
     expect(f.calls).toHaveLength(1);
     expect(f.calls[0].user).not.toContain('PRIVATE_SECRET_TEXT');
     expect(f.calls[0].model).toBe('claude-haiku-5-5');
-    expect(f.calls[0].maxTokens).toBe(800);
+    expect(f.calls[0].maxTokens).toBe(1500);
     expect(r.map((x) => chats[x.index].chatId)).toEqual(['1', '2']);
     await expect(b.draft(chat('99', ['PRIVATE_SECRET_TEXT']))).rejects.toBeInstanceOf(NotOptedIn);
     await expect(b.tidy('99', 'hello')).rejects.toBeInstanceOf(NotOptedIn);
@@ -69,6 +69,17 @@ describe('claude (§8)', () => {
     expect(r2.gist).toBe('hey');
   });
 
+  it('4b cut-off reply is retried once before stock fallbacks', async () => {
+    const f = fakeLlm(['{"gist":"Asks the price","dra', '{"gist":"Asks the price","drafts":[{"text":"Let me check"},{"text":"Can we talk later?"},{"text":"Send me details"}]}']);
+    const r = await new Brain(f.llm, OPT).draft(chat('1', ['How much for the logo?']));
+    expect(f.calls).toHaveLength(2);
+    expect(r.drafts.every((d) => d.aiGenerated)).toBe(true);
+    expect(f.calls[0].maxTokens).toBeGreaterThanOrEqual(1000);
+    const g = fakeLlm(['{"gist":"x","drafts":[{"text":"Yes"}]}']);
+    await new Brain(g.llm, OPT).draft(chat('1', ['ok?']));
+    expect(g.calls).toHaveLength(1);
+  });
+
   it('5 clip and needsCheck', () => {
     expect(clip('  hello   big\n world, ', 40)).toBe('hello big world');
     expect(clip('one two three four', 9)).toBe('one two');
@@ -86,7 +97,7 @@ describe('claude (§8)', () => {
     const adds = fakeLlm(['{"text":"Send the invoice tonight at 5pm for $200","check":false}']);
     const b = new Brain(adds.llm, OPT);
     const r = await b.tidy('1', 'um send the uh invoice tonight');
-    expect(adds.calls[0].maxTokens).toBe(200);
+    expect(adds.calls[0].maxTokens).toBe(400);
     expect(r.tidied).toBe(false);
     expect(r.text).not.toMatch(/5|\$|200/);
     expect(r.text).toBe('um send the uh invoice tonight');

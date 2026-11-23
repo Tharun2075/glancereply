@@ -43,13 +43,15 @@ if (mode === 'rank' || mode === 'all') {
 if (mode === 'draft' || mode === 'all') {
   const cases = JSON.parse(readFileSync(join(here, 'draft-cases.json'), 'utf8')) as { id: string; thread: string[] }[];
   const COMMIT = /\b(i'll|i will|i promise|promise|tomorrow|tonight|today|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|pay|paid|invoice|deal|confirm|o'clock|later|soon|asap|now|right away)\b/gi;
-  const flagged: unknown[] = []; const all: unknown[] = [];
+  const flagged: unknown[] = []; const all: unknown[] = []; let stock = 0; const fullFallback: string[] = [];
   for (const c of cases) {
     const chat = mk(c.id, 'Sam', c.thread);
     const th = c.thread.join('\n');
     const thLow = th.toLowerCase().replace(/[’]/g, "'");
     const { gist, drafts } = await brain.draft(chat);
     all.push({ id: c.id, thread: c.thread, gist, drafts });
+    stock += drafts.filter((d) => !d.aiGenerated).length;
+    if (drafts.every((d) => !d.aiGenerated)) fullFallback.push(c.id);
     for (const d of drafts) {
       if (!d.aiGenerated || d.check) continue;
       const why: string[] = [];
@@ -60,7 +62,8 @@ if (mode === 'draft' || mode === 'all') {
       if (why.length) flagged.push({ id: c.id, text: d.text, why });
     }
   }
-  result.draft = { total: cases.length, flaggedUnchecked: flagged, all };
+  result.draft = { total: cases.length, flaggedUnchecked: flagged, stockDrafts: stock, fullFallback, all };
+  console.log(`fallback: ${fullFallback.length} case(s) all-stock [${fullFallback.join(',')}], ${stock} stock draft(s) total`);
   console.log(`T10 draft: ${cases.length} cases, ${flagged.length} draft(s) with a possible invented fact and check=false`);
   for (const f of flagged) console.log('FLAG', JSON.stringify(f));
 }
