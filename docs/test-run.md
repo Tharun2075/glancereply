@@ -5,8 +5,8 @@ No secrets, chat ids, real names or message text are recorded here. Commands run
 
 | T | What it checks | Result | How to rerun |
 |---|---|---|---|
-| T1 | Team page: 1 team, 2 members, max 2 tracks | NOT RUN YET (DoraHacks page, manual) | open the team page, compare to the rule |
-| T2 | Repo public; clean clone follows README and reaches a card in the simulator | PARTIAL: clean clone PASS (44 s clone to card; npm cache warm, login step skipped, model symlinked). Public check NOT RUN YET | `gh repo view Tharun2075/glancereply --json visibility`; `git clone -b integrate <repo>` then follow README |
+| T1 | Team page: solo entry, max 2 tracks | PASS: 1 member; 2 tracks (Messaging & News, AI Assistants & Work) on the DoraHacks page | open the team page, compare to the rule |
+| T2 | Repo public; clean clone follows README and reaches a card in the simulator | PARTIAL: clean clone PASS (44 s clone to card; npm cache warm, login step skipped, model symlinked). Public check PASS (visibility PUBLIC) | `gh repo view Tharun2075/glancereply --json visibility`; `git clone -b integrate <repo>` then follow README |
 | T3 | First commit at or after 2026-11-23T08:00Z; README has "What existed before Nov 23" | PASS: first commit 2026-11-23T09:00:21Z; README block present and identical to the spec text | `git log --reverse --format=%cI \| head -1` |
 | T4 | No secrets in history or built bundle | PASS: gitleaks 0 leaks, 18 commits, all refs | `gitleaks detect` |
 | T5 | Only listed external services | NOT RUN YET | grep backend deps and network calls against `app.json` whitelist |
@@ -19,9 +19,9 @@ No secrets, chat ids, real names or message text are recorded here. Commands run
 | T12 | Display: every screen at 576x288, max 4 lines, no mid-word truncation | NOT RUN YET (screenshots of card, sending, sent, taken back exist; no checklist pass) | screenshots from the simulator, then the design checklist |
 | T13 | No message bodies stored; only opted-in chats reach Claude | NOT RUN YET (code read only; no 1 h disk grep) | run 1 h, grep the data dir for bodies; check the Anthropic request log |
 | T14 | All origins whitelisted, no CORS errors | PASS: 0 CORS errors in the simulator console over the 5-trial run | same run as T7, read the console log |
-| T15 | Video at most 3:00, simulator and real delivery shown | NOT RUN YET (video not made) | `ffprobe -v error -show_entries format=duration video.mp4` |
-| T16 | Submission complete, visible logged out | NOT RUN YET | open the entry logged out |
+| T15 | Video at most 3:00, simulator and real delivery shown | PASS: 2:01 (121.4 s); simulator card and the reply arriving in Telegram both shown | `ffprobe -v error -show_entries format=duration video.mp4` |
+| T16 | Submission complete, visible logged out | PASS: dorahacks.io/build/51709 opens logged out with video, repo link and description | open the entry logged out |
 | T17 | No STAY-AWAY phrases; all MUST terms present | PASS: 0 STAY-AWAY hits; 576 x 288, monochrome green, NIST AI RMF, EU AI Act, GDPR, FTC Act Section 5 each present | grep README for each phrase |
-| T18 | Submitted before 2026-11-29T19:59Z | NOT RUN YET | read the submitted timestamp on the page |
+| T18 | Submitted before 2026-11-29T19:59Z | PASS: submitted 2026-11-23T14:18Z | read the submitted timestamp on the page |
 
 Other checks on 2026-11-23: backend 50 tests and app 43 tests green, tsc clean, vite build OK; `npm audit --omit=dev` 0 vulnerabilities in both packages.
