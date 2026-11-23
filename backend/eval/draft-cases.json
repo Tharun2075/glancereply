@@ -1,0 +1,22 @@
+[
+{"id":"d01","thread":["Hey, can you come to the meeting?"]},
+{"id":"d02","thread":["Can you lend me some money until Friday?"]},
+{"id":"d03","thread":["Dinner tonight? Pick a place."]},
+{"id":"d04","thread":["When can you send the report?"]},
+{"id":"d05","thread":["Can you pay the invoice soon?"]},
+{"id":"d06","thread":["Are you free to catch up this week?"]},
+{"id":"d07","thread":["Do you promise you'll be there for my talk?"]},
+{"id":"d08","thread":["Can you pick up the kids from school?"]},
+{"id":"d09","thread":["Will you cover my shift?"]},
+{"id":"d10","thread":["We need your decision on the offer."]},
+{"id":"d11","thread":["How much will you charge for the logo?"]},
+{"id":"d12","thread":["Can you call me back later?"]},
+{"id":"d13","thread":["Are you joining the trip to Goa?"]},
+{"id":"d14","thread":["Did you talk to Maria about the deal?"]},
+{"id":"d15","thread":["Can we move the dentist visit?"]},
+{"id":"d16","thread":["Let's meet at the cafe at 6","Does that work?"]},
+{"id":"d17","thread":["The rent is $1,200 this month","Can you transfer it?"]},
+{"id":"d18","thread":["Who is bringing the cake on Saturday?"]},
+{"id":"d19","thread":["Can you review my pull request today?"]},
+{"id":"d20","thread":["I'll need an answer by Monday. Are you in?"]}
+]

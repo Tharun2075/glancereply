@@ -33,6 +33,11 @@ export function wavHeader(dataBytes: number): Buffer {
   return h;
 }
 
+/** Whisper labels non-speech as "(machine whirring)", "[BLANK_AUDIO]", "*music*": drop those. */
+export function stripAnnotations(text: string): string {
+  return text.replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ');
+}
+
 /** Transcribes 16 kHz mono s16le PCM. */
 export async function transcribe(pcm: Buffer): Promise<string> {
   if (pcm.length < 3200) throw new Error('audio_too_short');
@@ -44,7 +49,7 @@ export async function transcribe(pcm: Buffer): Promise<string> {
       timeout: 60000,
       maxBuffer: 1 << 20,
     });
-    return stdout.replace(/\s+/g, ' ').trim();
+    return stripAnnotations(stdout).replace(/\s+/g, ' ').trim();
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
