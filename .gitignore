@@ -7,3 +7,4 @@ dist/
 spike/out/
 models/
 .DS_Store
+!.env.example
