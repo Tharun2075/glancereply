@@ -9,6 +9,8 @@ import {
   type EvenHubEvent,
 } from '@evenrealities/even_hub_sdk'
 import * as api from './api'
+import { eventLine, rootAction } from './gestures'
+import { RETRY_MS, isSetupDone, markSetupDone } from './setup'
 import { render, type Screen } from './screens'
 import { SttSession, toBytes } from './stt'
 import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC, type Card, type Gesture, type SendPublic } from './types'
@@ -26,6 +28,7 @@ let stt: SttSession | null = null
 let chatForTidy = ''
 let tick: ReturnType<typeof setInterval> | null = null
 let uiQueue: Promise<unknown> = Promise.resolve()
+let retry: ReturnType<typeof setTimeout> | null = null
 
 // ---- drawing -------------------------------------------------------------
 
@@ -69,6 +72,16 @@ async function loadCard(): Promise<void> {
   draw()
   const r = await api.getCard()
   if (g !== gen) return
+  if (r.kind === 'offline') {
+    go({ kind: 'offline', setupDone: isSetupDone() })
+    if (retry) clearTimeout(retry)
+    retry = setTimeout(() => {
+      retry = null
+      if (screen.kind === 'offline') void loadCard()
+    }, RETRY_MS)
+    return
+  }
+  markSetupDone()
   if (r.kind === 'card') {
     card = r.card
     go({ kind: 'card', card: r.card, sel: 0 })
@@ -178,10 +191,16 @@ async function onGesture(g: Gesture): Promise<void> {
   switch (s.kind) {
     case 'loading':
       return
-    case 'empty':
-      if (g === 'double' || g === 'tap') await loadCard()
+    case 'offline':
+      if (g === 'double') await exitApp()
+      else if (g === 'tap') await loadCard()
       return
-    case 'card':
+    case 'empty':
+    case 'card': {
+      const a = rootAction(s.kind, g, s.kind === 'card' ? s.sel : 0)
+      if (a === 'exit') return exitApp()
+      if (a === 'refresh') return loadCard()
+      if (s.kind === 'empty') return
       if (g === 'down') go({ ...s, sel: Math.min(3, s.sel + 1) })
       else if (g === 'up') {
         if (s.sel === 0) await openPrivacy()
@@ -198,9 +217,9 @@ async function onGesture(g: Gesture): Promise<void> {
             await startSend(s.card.chatId, s.card.sender, text)
           }
         }
-      } else if (g === 'double') await loadCard()
-      else if (g === 'hold') await startDictation()
+      } else if (g === 'hold') await startDictation()
       return
+    }
     case 'voice':
       if (g === 'release') await stopDictation()
       else if (g === 'double') cancelDictation()
@@ -245,6 +264,14 @@ async function onGesture(g: Gesture): Promise<void> {
   }
 }
 
+/** Root-page double-tap leaves the app (Even Hub rule); 1 = exit straight away. */
+async function exitApp(): Promise<void> {
+  stopTick()
+  if (retry) clearTimeout(retry)
+  console.log('[glancereply] exit')
+  await bridge.shutDownPageContainer(1)
+}
+
 // ---- event decoding --------------------------------------------------------
 
 /** CLICK has no eventType on the wire (0 is dropped): undefined in sysEvent means click. */
@@ -279,6 +306,7 @@ function onEvent(e: EvenHubEvent): void {
     return
   }
   const g = decode(e)
+  if (g) console.log(eventLine(g))
   if (g) void onGesture(g).catch((err) => console.log('[glancereply] gesture error', String(err)))
 }
 

@@ -1,4 +1,5 @@
 // Pure state -> text. Glasses screen: monochrome, <= 4 lines, <= 40 chars each, word-safe.
+import { offlineLines } from './setup'
 import type { Card } from './types'
 
 export const MAX_LINES = 4
@@ -7,6 +8,7 @@ export const MAX_COLS = 40
 export type Screen =
   | { kind: 'loading' }
   | { kind: 'empty' }
+  | { kind: 'offline'; setupDone: boolean } // backend unreachable, retrying
   | { kind: 'card'; card: Card; sel: number } // sel 0..2 = draft, 3 = mute
   | { kind: 'voice' }
   | { kind: 'transcript'; raw: string; tidy: string | null; showTidy: boolean }
@@ -86,7 +88,11 @@ function cell(marker: boolean, label: string, text: string, width: number): stri
 }
 
 export function cardLines(card: Card, sel: number): string[] {
-  const d = (i: number) => card.drafts[i]?.text ?? '-'
+  // "!" marks a draft the backend flagged for a check (names, numbers, promises)
+  const d = (i: number) => {
+    const dr = card.drafts[i]
+    return dr ? (dr.check ? '!' : '') + dr.text : '-'
+  }
   const reasons = card.reasons.length ? card.reasons.join(' · ') : 'needs you'
   const w = MAX_COLS / 2
   return [
@@ -102,7 +108,9 @@ export function render(s: Screen): string[] {
     case 'loading':
       return ['GlanceReply', 'Loading…']
     case 'empty':
-      return ['All clear', 'No opted-in chat needs you', 'Double-tap to refresh']
+      return ['All clear', 'No opted-in chat needs you', 'Tap: refresh · double-tap: exit']
+    case 'offline':
+      return offlineLines(s.setupDone)
     case 'card':
       return fit(cardLines(s.card, s.sel))
     case 'voice':

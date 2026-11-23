@@ -7,6 +7,10 @@ const devPort = import.meta.env.DEV ? new URLSearchParams(location.search).get('
 const PORT = devPort && /^\d{2,5}$/.test(devPort) ? devPort : '18787'
 export const BACKEND = `http://127.0.0.1:${PORT}`
 export const BACKEND_WS = `ws://127.0.0.1:${PORT}`
+// Per-install token from backend/scripts/setup-token.sh, baked in at build time (app/.env.local).
+export const TOKEN: string = import.meta.env.VITE_GLR_TOKEN ?? ''
+/** WebSocket URL with the token (browsers cannot set headers on a WS upgrade). */
+export const wsUrl = (path: string): string => `${BACKEND_WS}${path}?token=${encodeURIComponent(TOKEN)}`
 
 export const REFUSAL_HINTS: Record<string, string> = {
   edited: 'Edited on phone - open on phone',
@@ -23,7 +27,7 @@ type Json = Record<string, unknown>
 async function call(path: string, init?: RequestInit): Promise<{ status: number; body: Json }> {
   const res = await fetch(BACKEND + path, {
     ...init,
-    headers: init?.body ? { 'content-type': 'application/json' } : undefined,
+    headers: init?.body ? { 'content-type': 'application/json', 'x-glr-token': TOKEN } : { 'x-glr-token': TOKEN },
   })
   let body: Json = {}
   try {
@@ -52,12 +56,13 @@ export function toSend(o: Json, fallbackChat = ''): SendPublic {
 export async function getCard(): Promise<CardResult> {
   try {
     const { status, body } = await call('/card')
+    if (status === 401) return { kind: 'error', title: 'Token mismatch', hint: 'Rebuild the app after scripts/setup-token.sh' }
     if (status === 503) return { kind: 'error', title: 'Drafts unavailable', hint: str(body.hint, 'Backend has no LLM key') }
     if (status !== 200) return { kind: 'error', title: `Backend error ${status}`, hint: '' }
     if (body.empty === true || !body.card) return { kind: 'empty' }
     return { kind: 'card', card: body.card as Card }
   } catch {
-    return { kind: 'error', title: 'Backend offline', hint: 'Start the GlanceReply backend' }
+    return { kind: 'offline' }
   }
 }
 
@@ -153,7 +158,7 @@ export function connectPush(onEvent: (e: Json) => void): () => void {
   const open = () => {
     if (stopped) return
     try {
-      ws = new WebSocket(BACKEND_WS + '/ws')
+      ws = new WebSocket(wsUrl('/ws'))
     } catch {
       setTimeout(open, 3000)
       return

@@ -33,6 +33,7 @@ export type CardResult =
   | { kind: 'card'; card: Card }
   | { kind: 'empty' }
   | { kind: 'error'; title: string; hint: string }
+  | { kind: 'offline' } // backend unreachable: setup screen + 5 s retry
 
 export type SendStartResult = { ok: true; send: SendPublic } | { ok: false; title: string }
 

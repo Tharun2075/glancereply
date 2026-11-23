@@ -95,7 +95,7 @@ describe('content', () => {
   it('card matches the mock-up', () => {
     const t = render({ kind: 'card', card: card(), sel: 0 })
     expect(t[0]).toBe('Niteesh · Wants you to call at 4')
-    expect(t[2]).toContain('>1 Yes, 4 works')
+    expect(t[2]).toContain('>1 !Yes, 4 works') // F6: check flag
     expect(t[3]).toContain('3 Not today')
     expect(t[3]).toContain('Mute 1h')
   })

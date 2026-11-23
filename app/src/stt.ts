@@ -1,4 +1,4 @@
-import { BACKEND_WS } from './api'
+import { wsUrl } from './api'
 
 export type SttResult = { ok: true; text: string; bytes: number } | { ok: false; error: string }
 
@@ -10,7 +10,7 @@ export class SttSession {
   private result: Promise<SttResult>
 
   constructor() {
-    this.ws = new WebSocket(BACKEND_WS + '/stt')
+    this.ws = new WebSocket(wsUrl('/stt'))
     this.ws.binaryType = 'arraybuffer'
     this.result = new Promise<SttResult>((resolve) => {
       this.ws.onopen = () => {
