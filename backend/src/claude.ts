@@ -108,7 +108,7 @@ Answer JSON only: {"ranked":[{"index":0,"score":0,"reasons":["max 4 words"]}]}`;
 const DRAFT_SYSTEM = `The user reads replies on smart glasses. Write JSON only:
 {"gist":"what they want, max 40 chars","drafts":[{"text":"max 30 chars","check":false},{"text":"...","check":false},{"text":"...","check":false}]}
 Exactly 3 drafts that differ: 1 yes, 2 an alternative, 3 a polite decline. Plain words, no emoji.
-Never invent facts, numbers, times, dates, amounts or promises. Set check true if a draft adds money, a time, a date or a commitment.`;
+Never invent facts, numbers, times, dates, amounts or promises. Set check true only if a draft adds money, a time, a date or a commitment that is not already in the chat.`;
 
 const TIDY_SYSTEM = `Fix dictation errors and filler words in the user's own reply. Keep their words and meaning.
 Never add facts, numbers, times, dates, amounts or promises. Max 60 chars. Answer JSON only: {"text":"...","check":false}
@@ -181,7 +181,9 @@ export class Brain {
       if (typeof d?.text !== 'string') continue;
       const text = clip(d.text, 30);
       if (!text || drafts.some((x) => x.text.toLowerCase() === text.toLowerCase())) continue;
-      drafts.push({ text, check: d.check === true || needsCheck(text, threadText).check, aiGenerated: true });
+      // Model flag counts only when the guard also sees something new (hard fact or soft commitment word): thread times stay unflagged.
+      const g = needsCheck(text, threadText);
+      drafts.push({ text, check: g.check || (d.check === true && g.soft), aiGenerated: true });
     }
     for (const f of FALLBACK_DRAFTS) {
       if (drafts.length === 3) break;

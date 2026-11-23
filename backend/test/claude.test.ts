@@ -58,6 +58,17 @@ describe('claude (§8)', () => {
     expect(r.drafts.every((d) => d.aiGenerated)).toBe(true);
   });
 
+  it('3b model check flag on a time already in the thread is dropped; new commitments keep it', async () => {
+    const f = fakeLlm([
+      '{"gist":"Asks if 4:15 works","drafts":[' +
+        '{"text":"Yes, 4:15 works, see you then","check":true},' +
+        '{"text":"I\'ll bring the contract","check":true},' +
+        '{"text":"Can we do 5 instead?","check":true}]}',
+    ]);
+    const r = await new Brain(f.llm, OPT).draft(chat('1', ['Does 4:15 work for the call?']));
+    expect(r.drafts.map((d) => d.check)).toEqual([false, true, true]);
+  });
+
   it('4 fallback padding and gist fallback', async () => {
     const b1 = new Brain(fakeLlm(['{"gist":"","drafts":[{"text":"Yes"}]}']).llm, OPT);
     const r1 = await b1.draft(chat('1', ['first', 'Can you send the file please, it is urgent for the client']));
