@@ -1,13 +1,12 @@
 // One-time Telegram login: asks for phone, code and 2FA password, then stores the
 // session string in the keychain as `telegram-gramjs owner`. Never prints the session.
 // Needs `telegram-api owner` (apiId:apiHash from https://my.telegram.org) stored first.
-import { execFile } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
-import { promisify } from 'node:util';
 import { TelegramClient } from 'telegram';
 import { LogLevel } from 'telegram/extensions/Logger.js';
 import { StringSession } from 'telegram/sessions/index.js';
 import { getSecret } from '../src/secrets.js';
+import { storeSecret } from './keychain.js';
 
 const api = await getSecret('telegram-api', 'owner');
 if (!api || !api.includes(':')) throw new Error('store telegram-api owner first: scripts/secret-put.sh telegram-api owner (value apiId:apiHash)');
@@ -24,6 +23,6 @@ await client.start({
 rl.close();
 const session = String(client.session.save());
 await client.disconnect();
-await promisify(execFile)('security', ['add-generic-password', '-U', '-s', 'telegram-gramjs', '-a', 'owner', '-w', session]);
+await storeSecret('telegram-gramjs', 'owner', session);
 console.log('telegram session stored as telegram-gramjs owner');
 process.exit(0);
