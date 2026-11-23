@@ -53,14 +53,21 @@ export function toSend(o: Json, fallbackChat = ''): SendPublic {
   }
 }
 
+/** The backend sends the card flat ({chatId, msgId, ...}); {card: {...}} is also accepted. */
+export function cardOf(body: Json): Card | null {
+  if (body.empty === true) return null
+  const c = (body.card && typeof body.card === 'object' ? body.card : body) as Json
+  return typeof c.chatId === 'string' && Array.isArray(c.drafts) ? (c as unknown as Card) : null
+}
+
 export async function getCard(): Promise<CardResult> {
   try {
     const { status, body } = await call('/card')
     if (status === 401) return { kind: 'error', title: 'Token mismatch', hint: 'Rebuild the app after scripts/setup-token.sh' }
     if (status === 503) return { kind: 'error', title: 'Drafts unavailable', hint: str(body.hint, 'Backend has no LLM key') }
     if (status !== 200) return { kind: 'error', title: `Backend error ${status}`, hint: '' }
-    if (body.empty === true || !body.card) return { kind: 'empty' }
-    return { kind: 'card', card: body.card as Card }
+    const card = cardOf(body)
+    return card ? { kind: 'card', card } : { kind: 'empty' }
   } catch {
     return { kind: 'offline' }
   }

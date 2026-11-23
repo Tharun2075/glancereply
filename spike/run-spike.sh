@@ -5,6 +5,7 @@
 #      BACKEND     backend base URL (default http://127.0.0.1:18787; fixed port, never moved)
 #      STUB=1      start spike/stub-backend.py and spike/stub-app (harness self-test)
 #      EVENT_RE    console pattern per action, %s = action name (default '\[event\] %s')
+#      READY_RE    extra console pattern to wait for before input (e.g. '\[glancereply\] screen card')
 #      MIN_FRAMES  audioPcm console lines needed for SIM_MIC_OK (default 10)
 set -uo pipefail
 set -m # job control: every background job gets its own process group
@@ -132,6 +133,10 @@ wait_for "simulator ping" 60 curl -fsS "http://127.0.0.1:$aport/api/ping" || die
 echo "spike: app=$APP_URL sim-automation=$aport aid=$aid out=$out"
 
 wait_for "[glancereply] ready in console" 60 console_has '\[glancereply\] ready' || die "app never logged '[glancereply] ready'"
+# READY_RE: optional extra console line to wait for (real app: '\[glancereply\] screen card', so input lands on a card)
+if [ -n "${READY_RE:-}" ]; then
+  wait_for "console shows $READY_RE" 60 console_has "$READY_RE" || die "app never logged '$READY_RE'"
+fi
 
 # --- CARD_OK: glasses screenshot is 576x288
 curl -fsS "http://127.0.0.1:$aport/api/screenshot/glasses" -o "$out/card.png" 2> /dev/null
