@@ -33,7 +33,7 @@ describe('aes-shim (MIT replacement for @cryptography/aes)', () => {
   });
   it('IGE round-trips', () => {
     const enc = Buffer.from(be(new shim.IGE(key, iv).encrypt(msg)), 'hex');
-    expect(be(new shim.IGE(key, iv).decrypt(enc))).toBe(msg.toString('hex'));
+    expect(be(new shim.IGE(key, iv).decrypt(enc))).toBe(Buffer.from(msg).toString('hex'));
   });
   it('AES block (default export, word input) matches the original', () => {
     const out = new shim.default(new Uint32Array([1, 2, 3, 4, 5, 6, 7, 8])).encrypt(new Uint32Array([9, 10, 11, 12]));

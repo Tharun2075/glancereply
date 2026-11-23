@@ -1,5 +1,7 @@
 // Entry point (BUILD-SPEC §11): config → Telegram → Claude → queue → API on 127.0.0.1:18787.
 import { createServer } from 'node:net';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildApp, type App } from './api.js';
 import { anthropicLlm, Brain } from './claude.js';
 import { loadConfig } from './config.js';
@@ -20,6 +22,13 @@ function assertPortFree(port: number, host: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  try {
+    process.loadEnvFile(resolve(dirname(fileURLToPath(import.meta.url)), '..', '.env'));
+  } catch {
+    /* no .env: the token check below explains */
+  }
+  const token = process.env.GLR_TOKEN;
+  if (!token) throw new Error('GLR_TOKEN missing: run scripts/setup-token.sh');
   const cfg = loadConfig();
   await assertPortFree(cfg.port, cfg.host);
   const tg = await GramTelegram.connect();
@@ -32,7 +41,7 @@ async function main(): Promise<void> {
     takebackWindowMs: cfg.takebackWindowMs,
     onChange: (s) => api?.broadcastSend(s),
   });
-  api = await buildApp({ cfg, queue, inbox: tg, brain });
+  api = await buildApp({ cfg, queue, inbox: tg, brain, token });
   await api.app.listen({ port: cfg.port, host: cfg.host });
   log('ready', { port: cfg.port, host: cfg.host, optIn: cfg.optInChats.length, llm: brain.available });
 

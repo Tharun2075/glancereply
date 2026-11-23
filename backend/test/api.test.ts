@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import type { InjectOptions } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { buildApp } from '../src/api.js';
@@ -11,6 +12,7 @@ import { fakeLlm } from './fakeLlm.js';
 
 const cfg: Config = { optInChats: ['1', '2'], port: 0, host: '127.0.0.1', cancelWindowMs: 40, takebackWindowMs: 5000 };
 const DRAFT = '{"gist":"Lunch tomorrow?","drafts":[{"text":"Yes, see you"},{"text":"Can we do Friday?"},{"text":"Sorry, busy"}]}';
+const TOKEN = 'test-token-0123456789abcdef';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Asks the OS for a free port (never the backend's 18787). */
@@ -36,17 +38,22 @@ async function setup(answers: string[] | null, extra: Partial<Parameters<typeof 
   const brain = new Brain(f?.llm ?? null, () => cfg.optInChats);
   let app: Awaited<ReturnType<typeof buildApp>>;
   const queue = new SendQueue(tg, { ...cfg, onChange: (s) => app.broadcastSend(s) });
-  app = await buildApp({ cfg, queue, inbox: tg, brain, ...extra });
+  app = await buildApp({ cfg, queue, inbox: tg, brain, token: TOKEN, ...extra });
   open.push(app.app);
-  return { tg, f, queue, app: app.app };
+  const raw = app.app;
+  const authed = {
+    inject: (o: InjectOptions) => raw.inject({ ...o, headers: { 'x-glr-token': TOKEN, ...o.headers } }),
+    listen: raw.listen.bind(raw),
+  };
+  return { tg, f, queue, app: authed, raw };
 }
 
 describe('api (§5)', () => {
   it('1 /card: empty, then the top opted-in chat with 3 drafts; CORS header; cached per last message', async () => {
     const { tg, f, app } = await setup([DRAFT, DRAFT]);
-    let r = await app.inject({ method: 'GET', url: '/card', headers: { origin: 'http://x' } });
+    let r = await app.inject({ method: 'GET', url: '/card', headers: { origin: 'http://localhost:5173' } });
     expect(r.statusCode).toBe(200);
-    expect(r.headers['access-control-allow-origin']).toBe('*');
+    expect(r.headers['access-control-allow-origin']).toBe('http://localhost:5173');
     expect(r.json()).toEqual({ empty: true });
     tg.setSender('1', 'Anna');
     const id = tg.incoming('1', 'Lunch tomorrow?');
@@ -59,7 +66,7 @@ describe('api (§5)', () => {
     await app.inject({ method: 'GET', url: '/card' });
     expect(f!.calls).toHaveLength(1); // single chat: no rank call; draft cached
     expect(f!.calls.every((c) => !c.user.includes('not opted in'))).toBe(true);
-    const pre = await app.inject({ method: 'OPTIONS', url: '/send', headers: { origin: 'http://x', 'access-control-request-method': 'POST' } });
+    const pre = await app.inject({ method: 'OPTIONS', url: '/send', headers: { origin: 'http://localhost:5173', 'access-control-request-method': 'POST' } });
     expect(pre.statusCode).toBe(204);
   });
 
@@ -130,14 +137,14 @@ describe('api (§5)', () => {
     const { tg, app } = await setup(null);
     const port = await freePort();
     await app.listen({ port, host: '127.0.0.1' });
-    const feed = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    const feed = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${TOKEN}`);
     const pushes: unknown[] = [];
     feed.on('message', (d) => pushes.push(JSON.parse(String(d))));
     await new Promise((r) => feed.once('open', r));
     tg.incoming('1', 'x');
     tg.incoming('99', 'y');
     const pcm = readFileSync(new URL('./fixtures/invoice.pcm', import.meta.url));
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/stt`);
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/stt`, { headers: { 'x-glr-token': TOKEN } });
     await new Promise((r) => ws.once('open', r));
     for (let i = 0; i < pcm.length; i += 3200) ws.send(pcm.subarray(i, i + 3200));
     ws.send('end');
@@ -151,4 +158,75 @@ describe('api (§5)', () => {
     ws.close();
     feed.close();
   }, 60000);
+
+  it('7 token: 401 without or with a wrong token on every kind of route; 200 with it', async () => {
+    const { raw } = await setup(null);
+    for (const [method, url] of [['GET', '/health'], ['GET', '/card'], ['POST', '/send'], ['GET', '/privacy']] as const) {
+      for (const headers of [{}, { 'x-glr-token': 'wrong' }, { 'x-glr-token': TOKEN + 'x' }]) {
+        const r = await raw.inject({ method, url, headers, payload: method === 'POST' ? { chatId: '1', text: 'x' } : undefined });
+        expect(r.statusCode, `${method} ${url}`).toBe(401);
+        expect(r.json()).toEqual({ error: 'unauthorized' });
+      }
+    }
+    const ok = await raw.inject({ method: 'GET', url: '/health', headers: { 'x-glr-token': TOKEN } });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toEqual({ ok: true });
+    const q = await raw.inject({ method: 'GET', url: `/health?token=${TOKEN}` }); // query token is WebSocket-only
+    expect(q.statusCode).toBe(401);
+  });
+
+  it('8 WS /ws and /stt: upgrade refused (401) without or with wrong token; ?token= and header both open', async () => {
+    const { raw } = await setup(null);
+    const port = await freePort();
+    await raw.listen({ port, host: '127.0.0.1' });
+    const status = (url: string, headers: Record<string, string> = {}) =>
+      new Promise<number>((resolve) => {
+        const w = new WebSocket(url, { headers });
+        w.once('unexpected-response', (_q, res) => resolve(res.statusCode ?? 0));
+        w.once('open', () => (w.close(), resolve(101)));
+        w.once('error', () => undefined);
+      });
+    for (const path of ['/ws', '/stt']) {
+      const base = `ws://127.0.0.1:${port}${path}`;
+      expect(await status(base)).toBe(401);
+      expect(await status(`${base}?token=wrong`)).toBe(401);
+      expect(await status(`${base}?token=${TOKEN}`)).toBe(101);
+      expect(await status(base, { 'x-glr-token': TOKEN })).toBe(101);
+    }
+    expect(await status(`ws://127.0.0.1:${port}/ws?token=${TOKEN}`, { origin: 'https://evil.example' })).toBe(403);
+  });
+
+  it('9 Origin allowlist: evil origin 403, localhost/127.0.0.1 any port reflected, no Origin allowed, env list exact', async () => {
+    const { raw } = await setup(null);
+    const get = (origin?: string) =>
+      raw.inject({ method: 'GET', url: '/health', headers: { 'x-glr-token': TOKEN, ...(origin ? { origin } : {}) } });
+    const bad = await get('https://evil.example');
+    expect(bad.statusCode).toBe(403);
+    expect(bad.json()).toEqual({ error: 'bad_origin' });
+    expect((await get('null')).statusCode).toBe(403);
+    expect((await get('http://localhost.evil.example')).statusCode).toBe(403);
+    for (const o of ['http://localhost:5173', 'https://127.0.0.1:8443']) {
+      const r = await get(o);
+      expect(r.statusCode).toBe(200);
+      expect(r.headers['access-control-allow-origin']).toBe(o);
+    }
+    expect((await get()).statusCode).toBe(200);
+    const { originAllowed } = await import('../src/api.js');
+    expect(originAllowed('https://app.example', ['https://app.example'])).toBe(true);
+    expect(originAllowed('null', [])).toBe(false);
+    expect(originAllowed('null', ['null'])).toBe(true);
+  });
+
+  it('10 CORS preflight needs no token (204) and allows x-glr-token + content-type', async () => {
+    const { raw } = await setup(null);
+    const r = await raw.inject({
+      method: 'OPTIONS',
+      url: '/send',
+      headers: { origin: 'http://localhost:5173', 'access-control-request-method': 'POST', 'access-control-request-headers': 'x-glr-token,content-type' },
+    });
+    expect(r.statusCode).toBe(204);
+    expect(r.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(String(r.headers['access-control-allow-headers']).toLowerCase()).toContain('x-glr-token');
+    expect(String(r.headers['access-control-allow-headers']).toLowerCase()).toContain('content-type');
+  });
 });

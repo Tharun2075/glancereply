@@ -1,4 +1,5 @@
 // HTTP + WebSocket API (BUILD-SPEC §5). Fastify logger off; our allowlist logger only.
+import { createHash, timingSafeEqual } from 'node:crypto';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -14,6 +15,8 @@ export interface AppDeps {
   queue: SendQueue;
   inbox: TgInbox;
   brain: Brain;
+  /** Per-install shared secret (GLR_TOKEN); every route and both WebSockets require it. */
+  token: string;
   now?: () => number;
   transcribe?: (pcm: Buffer) => Promise<string>;
 }
@@ -28,6 +31,20 @@ export interface App {
 export const MAX_UTTERANCE_BYTES = 60 * 32000;
 /** Host header allowlist (DNS-rebinding guard); extra hosts via GLANCEREPLY_HOSTS (comma list). */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', ...(process.env.GLANCEREPLY_HOSTS ?? '').split(',').filter(Boolean)]);
+
+/** Browser Origin allowlist: localhost / 127.0.0.1 on any port, plus GLANCEREPLY_ORIGINS (exact, comma list). */
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+export function originAllowed(origin: string, extra: string[] = (process.env.GLANCEREPLY_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)): boolean {
+  return LOCAL_ORIGIN.test(origin) || extra.includes(origin);
+}
+
+/** Constant-time, length-safe token comparison. */
+export function tokenOk(given: unknown, want: string): boolean {
+  if (typeof given !== 'string' || !want) return false;
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(want).digest();
+  return timingSafeEqual(a, b);
+}
 
 const NO_KEY_HINT = 'No Claude key: store it with secret-put glancereply-api glancereply, then restart';
 
@@ -46,11 +63,23 @@ export async function buildApp(deps: AppDeps): Promise<App> {
   const clients = new Set<WebSocket>();
 
   const app = Fastify({ logger: false });
-  await app.register(cors, { origin: '*', methods: ['GET', 'POST', 'OPTIONS'] });
+  await app.register(cors, {
+    origin: (origin, cb) => cb(null, origin === undefined || originAllowed(origin)),
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['content-type', 'x-glr-token'],
+  });
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
   app.addHook('onRequest', async (req, reply) => {
     const host = (req.headers.host ?? '').replace(/:\d+$/, '');
     if (!LOCAL_HOSTS.has(host)) return reply.code(421).send({ error: 'bad_host' });
+    if (req.method === 'OPTIONS') return; // CORS preflight carries no custom headers; @fastify/cors answers it
+    const origin = req.headers.origin;
+    if (origin !== undefined && !originAllowed(origin)) return reply.code(403).send({ error: 'bad_origin' });
+    let given: unknown = req.headers['x-glr-token'];
+    if (given === undefined && String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') {
+      given = new URL(req.url, 'http://x').searchParams.get('token') ?? undefined;
+    }
+    if (!tokenOk(given, deps.token)) return reply.code(401).send({ error: 'unauthorized' });
   });
 
   const push = (msg: object): void => {
