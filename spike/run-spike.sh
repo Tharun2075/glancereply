@@ -6,6 +6,7 @@
 #      STUB=1      start spike/stub-backend.py and spike/stub-app (harness self-test)
 #      EVENT_RE    console pattern per action, %s = action name (default '\[event\] %s')
 #      READY_RE    extra console pattern to wait for before input (e.g. '\[glancereply\] screen card')
+#      MIC_PREP    actions sent before the mic test, then READY_RE is awaited again (real app: 'click' leaves 'Cancelled')
 #      MIN_FRAMES  audioPcm console lines needed for SIM_MIC_OK (default 10)
 set -uo pipefail
 set -m # job control: every background job gets its own process group
@@ -158,6 +159,13 @@ done
 if [ -z "$missing" ]; then report EVENTS ok; else report EVENTS "not seen:$missing"; fi
 
 # --- SIM_MIC_OK: play a WAV into BlackHole while long_press is held; frames must show up
+if [ -n "${MIC_PREP:-}" ]; then
+  n0="$(grep -Ec -- "${READY_RE:-x^}" "$console_log")"
+  for act in $MIC_PREP; do send_input "$act" || die "MIC_PREP $act post failed"; sleep 0.5; done
+  # shellcheck disable=SC2329 # invoked via wait_for
+  ready_again() { poll_console; [ "$(grep -Ec -- "$READY_RE" "$console_log")" -gt "$n0" ]; }
+  [ -z "${READY_RE:-}" ] || wait_for "console shows $READY_RE again" 30 ready_again || die "app did not return to '$READY_RE' after MIC_PREP"
+fi
 before="$(grep -c audioPcm "$console_log")"
 AUTOMATION_PORT="$aport" "$here/play-to-sim.sh" "$here/fixtures/phrase01.wav" > "$out/play.log" 2>&1
 sleep 1
