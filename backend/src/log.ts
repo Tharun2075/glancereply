@@ -23,10 +23,11 @@ export function log(event: string, fields: LogFields = {}): void {
   sink(JSON.stringify({ t: new Date().toISOString(), event, ...fields }));
 }
 
-/** Fatal/error logging: name + first 120 chars only. */
+/** Fatal/error logging: name only in production; name + first 120 chars otherwise. */
 export function logError(event: string, err: unknown, fields: LogFields = {}): void {
   const e = err as { name?: string; message?: string; errorMessage?: string };
   const name = e?.errorMessage ?? e?.name ?? 'Error';
-  const detail = String(e?.message ?? err).slice(0, 120);
-  log(event, { ...fields, error: name, detail });
+  // Library messages can carry paths or peer text; keep them out of production logs.
+  const detail = process.env.NODE_ENV === 'production' ? undefined : String(e?.message ?? err).slice(0, 120);
+  log(event, detail === undefined ? { ...fields, error: name } : { ...fields, error: name, detail });
 }

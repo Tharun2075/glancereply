@@ -175,6 +175,20 @@ describe('api (§5)', () => {
     expect(q.statusCode).toBe(401);
   });
 
+  it('7b WS /stt: a failing transcriber sends only the code stt_failed, never the error text (sec L3)', async () => {
+    const { app } = await setup(null, { transcribe: async () => { throw new Error('whisper-cli at /Users/someone/models crashed'); } });
+    const port = await freePort();
+    await app.listen({ port, host: '127.0.0.1' });
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/stt`, { headers: { 'x-glr-token': TOKEN } });
+    await new Promise((r) => ws.once('open', r));
+    ws.send(Buffer.alloc(320));
+    ws.send('end');
+    const raw = String(await new Promise((r) => ws.once('message', r)));
+    expect(JSON.parse(raw)).toEqual({ type: 'error', bytes: 320, error: 'stt_failed' });
+    expect(raw).not.toContain('Users');
+    ws.close();
+  });
+
   it('8 WS /ws and /stt: upgrade refused (401) without or with wrong token; ?token= and header both open', async () => {
     const { raw } = await setup(null);
     const port = await freePort();

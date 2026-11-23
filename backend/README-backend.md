@@ -6,7 +6,7 @@ Local Node 20+ service between the Even G2 app and Telegram. TypeScript strict, 
 1. `npm ci` (Node 20+). `whisper-cli` on PATH (or `WHISPER_CLI`), model `models/ggml-base.en.bin` (or `WHISPER_MODEL`).
 2. Secrets stored once with `secret-put`: `telegram-api owner` (`apiId:apiHash`), `telegram-gramjs owner` (StringSession),
    `glancereply-api glancereply` (Anthropic key; without it /card answers 503 and the rest still runs).
-3. Opt-in chat ids in `config.json` (`optInChats`). Only these chats are read, ranked or sent to.
+3. `cp config.example.json config.json`, then put the opt-in chat ids in `config.json` (`optInChats`; the file is git-ignored). Only these chats are read, ranked or sent to.
 4. `npm test` (unit, no network) and `npm run typecheck`.
 5. `npm run live` - Saved Messages + one Claude call. The backend must be stopped: one process per Telegram session
    (two give AUTH_KEY_DUPLICATED).

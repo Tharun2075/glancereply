@@ -244,7 +244,7 @@ export async function buildApp(deps: AppDeps): Promise<App> {
         },
         (err: unknown) => {
           logError('stt_failed', err, { bytes: n });
-          socket.send(JSON.stringify({ type: 'error', bytes: n, error: err instanceof Error ? err.message : 'stt_failed' }));
+          socket.send(JSON.stringify({ type: 'error', bytes: n, error: 'stt_failed' }));
         },
       );
     });
