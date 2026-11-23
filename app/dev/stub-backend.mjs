@@ -3,7 +3,7 @@ import http from 'node:http'
 import net from 'node:net'
 import { WebSocketServer } from 'ws'
 
-const PORT = 18787
+const PORT = Number(process.env.STUB_PORT || 18787)
 const HOST = '127.0.0.1'
 
 const free = await new Promise((res) => {

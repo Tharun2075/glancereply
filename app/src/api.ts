@@ -2,8 +2,11 @@ import type { Card, CardResult, PrivacyInfo, SendPublic, SendStartResult, Takeba
 import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC } from './types'
 
 // Must equal the app.json network whitelist (127.0.0.1 reaches only the simulator, not real glasses).
-export const BACKEND = 'http://127.0.0.1:18787'
-export const BACKEND_WS = 'ws://127.0.0.1:18787'
+// Dev builds may point at another local port (?backend=PORT) when 18787 is held by another job.
+const devPort = import.meta.env.DEV ? new URLSearchParams(location.search).get('backend') : null
+const PORT = devPort && /^\d{2,5}$/.test(devPort) ? devPort : '18787'
+export const BACKEND = `http://127.0.0.1:${PORT}`
+export const BACKEND_WS = `ws://127.0.0.1:${PORT}`
 
 export const REFUSAL_HINTS: Record<string, string> = {
   edited: 'Edited on phone - open on phone',

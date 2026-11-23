@@ -31,7 +31,8 @@ let uiQueue: Promise<unknown> = Promise.resolve()
 
 function draw(): void {
   const text = render(screen).join('\n')
-  console.log(`[glancereply] screen ${screen.kind}: ${text.replace(/\n/g, ' | ')}`)
+  // Message text only reaches the console in dev builds (simulator proof); never in production.
+  console.log(`[glancereply] screen ${screen.kind}${import.meta.env.DEV ? ': ' + text.replace(/\n/g, ' | ') : ''}`)
   uiQueue = uiQueue.then(() =>
     bridge
       .textContainerUpgrade(
@@ -99,7 +100,7 @@ function showSendState(s: SendPublic): void {
   cur.send = s
   const name = cur.name
   if (s.state === 'queued' || s.state === 'sending') {
-    if (screen.kind === 'sending' && s.state === 'sending') return
+    if (screen.kind === 'sending' && s.state === 'sending' && tick) return
     const until = s.sendAt
     const text = screen.kind === 'sending' ? screen.text : ''
     gen++
