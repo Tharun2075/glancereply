@@ -1,0 +1,11 @@
+├─ MIT: 83
+├─ ISC: 16
+├─ BSD-3-Clause: 5
+├─ BSD-2-Clause: 4
+├─ Apache-2.0: 3
+├─ Unlicense: 2
+├─ UNLICENSED: 1
+├─ BlueOak-1.0.0: 1
+├─ (MIT AND Zlib): 1
+└─ 0BSD: 1
+
