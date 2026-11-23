@@ -1,4 +1,4 @@
-// GramJS adapter (BUILD-SPEC §7). Docs: https://gram.js.org/ , https://core.telegram.org/api
+// GramJS adapter. Docs: https://gram.js.org/ , https://core.telegram.org/api
 // Text is read only for opted-in chats and kept in memory.
 import { Api, TelegramClient } from 'telegram';
 import { NewMessage, type NewMessageEvent } from 'telegram/events/index.js';

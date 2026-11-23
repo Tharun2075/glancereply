@@ -1,4 +1,4 @@
-// Claude rank / draft / tidy (BUILD-SPEC §8). Docs: https://docs.anthropic.com/en/api/messages
+// Claude rank / draft / tidy. Docs: https://docs.anthropic.com/en/api/messages
 // The opt-in guard runs before every prompt build (T13). Text stays in memory.
 import Anthropic from '@anthropic-ai/sdk';
 import type { Draft, InboxChat, RankedChat } from './types.js';

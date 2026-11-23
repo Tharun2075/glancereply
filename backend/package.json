@@ -5,14 +5,15 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "build": "tsc -p .",
     "typecheck": "tsc -p . --noEmit",
     "start": "tsx src/main.ts",
     "test": "vitest run",
-    "live": "bash test/live.sh"
+    "live": "bash test/live.sh",
+    "login": "tsx scripts/telegram-login.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

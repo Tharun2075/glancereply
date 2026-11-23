@@ -1,10 +1,12 @@
-// Secrets by NAME only (BUILD-SPEC §9). Values are read at runtime via
-// secret-get, kept in memory, never printed, logged or written to disk.
+// Secrets by NAME only. Values are read at runtime through a secret tool
+// (default: scripts/secret-get.sh, the macOS keychain), kept in memory, never printed, logged or written to disk.
 import { execFile } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const SECRET_GET = process.env.SECRET_GET ?? `${process.env.HOME}/.workflow/bin/secret-get`;
+const SECRET_GET = process.env.SECRET_GET || resolve(dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'secret-get.sh');
 
 /** Returns the secret value, or null when it is missing. Errors never carry the value. */
 export async function getSecret(service: string, account: string): Promise<string | null> {

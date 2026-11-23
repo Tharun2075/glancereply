@@ -1,4 +1,4 @@
-// Speech to text via whisper.cpp's whisper-cli (BUILD-SPEC §13).
+// Speech to text via whisper.cpp's whisper-cli.
 // Temp WAVs live in a fresh mkdtemp folder, deleted right after each run.
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -11,8 +11,8 @@ const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
 
 export const WHISPER_CLI = process.env.WHISPER_CLI ?? '/opt/homebrew/bin/whisper-cli';
-/** Default: <repo>/../models/ggml-base.en.bin (never copied into the repo). */
-export const WHISPER_MODEL = process.env.WHISPER_MODEL ?? resolve(here, '..', '..', '..', 'models', 'ggml-base.en.bin');
+/** Default: backend/models/ggml-base.en.bin (downloaded at setup, gitignored). */
+export const WHISPER_MODEL = process.env.WHISPER_MODEL ?? resolve(here, '..', 'models', 'ggml-base.en.bin');
 
 /** 44-byte WAV header: PCM, 1 ch, 16000 Hz, byte rate 32000, block align 2, 16 bit. */
 export function wavHeader(dataBytes: number): Buffer {

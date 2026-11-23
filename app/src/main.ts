@@ -184,7 +184,7 @@ function cancelDictation(): void {
   go(card ? { kind: 'card', card, sel: 0 } : { kind: 'empty' })
 }
 
-// ---- gesture map (BUILD-SPEC §12) -----------------------------------------
+// ---- gesture map -----------------------------------------
 
 async function onGesture(g: Gesture): Promise<void> {
   const s = screen

@@ -1,4 +1,4 @@
-// Shapes copied from BUILD-SPEC §5/§6 (no backend code imported).
+// Shapes shared with the backend API (no backend code imported).
 
 export interface Draft {
   text: string

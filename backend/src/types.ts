@@ -1,4 +1,4 @@
-// Shared shapes for the GlanceReply backend (BUILD-SPEC §6).
+// Shared shapes for the GlanceReply backend.
 // Message bodies live in memory only; never written to disk or logs.
 
 /** Snapshot of one Telegram message used by the take-back compare-and-set. */

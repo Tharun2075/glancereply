@@ -1,4 +1,4 @@
-// Send queue: 5 s cancel window, then send; 60 s take-back with compare-and-set (BUILD-SPEC §10).
+// Send queue: 5 s cancel window, then send; 60 s take-back with compare-and-set.
 // Home-made: no library does Telegram undo-send with CAS. BullMQ rejected (needs Redis, would persist text).
 import { randomUUID } from 'node:crypto';
 import type {

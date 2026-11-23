@@ -1,4 +1,4 @@
-// Entry point (BUILD-SPEC §11): config → Telegram → Claude → queue → API on 127.0.0.1:18787.
+// Entry point: config → Telegram → Claude → queue → API on 127.0.0.1:18787.
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

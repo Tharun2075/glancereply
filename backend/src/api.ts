@@ -1,4 +1,4 @@
-// HTTP + WebSocket API (BUILD-SPEC §5). Fastify logger off; our allowlist logger only.
+// HTTP + WebSocket API. Fastify logger off; our allowlist logger only.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';

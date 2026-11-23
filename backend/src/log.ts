@@ -1,4 +1,4 @@
-// Allowlist-only JSON logger (BUILD-SPEC §11).
+// Allowlist-only JSON logger.
 // Any key that could carry message text makes it throw, by construction.
 // pino + redact was rejected: redact is a denylist, a new field name would leak.
 
