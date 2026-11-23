@@ -10,7 +10,7 @@ No secrets, chat ids, real names or message text are recorded here. Commands run
 | T3 | First commit at or after 2026-11-23T08:00Z; README has "What existed before Nov 23" | PASS: first commit 2026-11-23T09:00:21Z; README block present and identical to the spec text | `git log --reverse --format=%cI \| head -1` |
 | T4 | No secrets in history or built bundle | PASS: gitleaks 0 leaks, 18 commits, all refs | `gitleaks detect` |
 | T5 | Only listed external services | NOT RUN YET | grep backend deps and network calls against `app.json` whitelist |
-| T6 | Real data, no mocks: fresh bot message becomes a card | PASS: card from a live test-bot message in 3.79 s. Fixture grep of the prod path NOT RUN YET | `bash tools/test-bots/script-demo.sh`, then `curl -H "x-glr-token: $T" 127.0.0.1:18787/card` |
+| T6 | Real data, no mocks: fresh bot message becomes a card | PASS: card from a live test-bot message in 3.79 s. Fixture grep of the prod path NOT RUN YET | Send yourself a message in an opted-in chat, then `curl -H "x-glr-token: $T" 127.0.0.1:18787/card` |
 | T7 | Card visible to reply delivered, 5 trials | PASS: 5.31, 5.42, 5.31, 5.30, 5.30 s (includes the 5 s cancel window; limit 8.5 s) | `APP_URL=http://127.0.0.1:<port>/ bash spike/run-spike.sh` plus the trial driver (see docs/HOW-TO-TEST.md) |
 | T8 | Send-cancel and take-back (compare-and-set) | PARTIAL: live run PASS for cancel never sent, send after window, double take-back deletes once (1 delete), edited message refused and kept. Cases d, e, f, h (outside reply, two fields, two-hop, already gone) NOT RUN YET live | `cd backend && bash test/live.sh`; `npx vitest run` |
 | T9 | Ranking sanity on 20 labelled messages | PASS: 20/20 (need 17) | `cd backend && npx tsx eval/run.ts all` |
