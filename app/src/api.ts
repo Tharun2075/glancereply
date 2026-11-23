@@ -1,0 +1,175 @@
+import type { Card, CardResult, PrivacyInfo, SendPublic, SendStartResult, TakebackResult, TidyResult } from './types'
+import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC } from './types'
+
+// Must equal the app.json network whitelist (127.0.0.1 reaches only the simulator, not real glasses).
+export const BACKEND = 'http://127.0.0.1:18787'
+export const BACKEND_WS = 'ws://127.0.0.1:18787'
+
+export const REFUSAL_HINTS: Record<string, string> = {
+  edited: 'Edited on phone - open on phone',
+  replied: 'They already replied - open on phone',
+  reacted: 'They reacted - open on phone',
+  gone: 'Already gone',
+  expired: 'Take-back window passed',
+  not_sent: 'Not sent yet - cancel instead',
+  unknown: 'Unknown send',
+}
+
+type Json = Record<string, unknown>
+
+async function call(path: string, init?: RequestInit): Promise<{ status: number; body: Json }> {
+  const res = await fetch(BACKEND + path, {
+    ...init,
+    headers: init?.body ? { 'content-type': 'application/json' } : undefined,
+  })
+  let body: Json = {}
+  try {
+    body = (await res.json()) as Json
+  } catch {
+    /* non-JSON body: keep {} */
+  }
+  return { status: res.status, body }
+}
+
+const post = (path: string, data: unknown) => call(path, { method: 'POST', body: JSON.stringify(data) })
+const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d)
+const numOrNull = (v: unknown): number | null => (typeof v === 'number' ? v : null)
+
+export function toSend(o: Json, fallbackChat = ''): SendPublic {
+  return {
+    sendId: str(o.sendId),
+    chatId: str(o.chatId, fallbackChat),
+    state: str(o.state, 'queued') as SendPublic['state'],
+    msgId: numOrNull(o.msgId),
+    sendAt: numOrNull(o.sendAt),
+    takebackUntil: numOrNull(o.takebackUntil),
+  }
+}
+
+export async function getCard(): Promise<CardResult> {
+  try {
+    const { status, body } = await call('/card')
+    if (status === 503) return { kind: 'error', title: 'Drafts unavailable', hint: str(body.hint, 'Backend has no LLM key') }
+    if (status !== 200) return { kind: 'error', title: `Backend error ${status}`, hint: '' }
+    if (body.empty === true || !body.card) return { kind: 'empty' }
+    return { kind: 'card', card: body.card as Card }
+  } catch {
+    return { kind: 'error', title: 'Backend offline', hint: 'Start the GlanceReply backend' }
+  }
+}
+
+export async function sendReply(chatId: string, text: string): Promise<SendStartResult> {
+  try {
+    const { status, body } = await post('/send', { chatId, text })
+    if (status === 403) return { ok: false, title: 'Chat not opted in - open on phone' }
+    if (status !== 200 && status !== 201) return { ok: false, title: `Send failed (${status})` }
+    return { ok: true, send: toSend((body.send as Json | undefined) ?? body, chatId) }
+  } catch {
+    return { ok: false, title: 'Backend offline' }
+  }
+}
+
+export async function cancelSend(sendId: string): Promise<{ ok: boolean; state?: string }> {
+  try {
+    const { body } = await post('/cancel', { sendId })
+    return { ok: body.ok === true, state: typeof body.state === 'string' ? body.state : undefined }
+  } catch {
+    return { ok: false }
+  }
+}
+
+export async function takeback(sendId: string): Promise<TakebackResult> {
+  try {
+    const { status, body } = await post('/takeback', { sendId })
+    if (body.ok === true) return { ok: true }
+    if (status === 502) return { ok: false, reason: 'telegram_error', hint: 'Telegram error - tap again to retry' }
+    const reason = str(body.reason, 'unknown')
+    const base = str(body.hint) || REFUSAL_HINTS[reason] || REFUSAL_HINTS.unknown!
+    return { ok: false, reason, hint: base }
+  } catch {
+    return { ok: false, reason: 'offline', hint: 'Backend offline' }
+  }
+}
+
+export async function getSend(sendId: string): Promise<SendPublic | null> {
+  try {
+    const { status, body } = await call(`/send/${encodeURIComponent(sendId)}`)
+    return status === 200 ? toSend(body) : null
+  } catch {
+    return null
+  }
+}
+
+export async function mute(chatId: string, minutes = 60): Promise<boolean> {
+  try {
+    const { body } = await post('/mute', { chatId, minutes })
+    return body.ok === true
+  } catch {
+    return false
+  }
+}
+
+/** null = tidy unavailable (503 or offline): caller shows the raw transcript. */
+export async function tidy(chatId: string, text: string): Promise<TidyResult | null> {
+  try {
+    const { status, body } = await post('/tidy', { chatId, text })
+    if (status !== 200 || typeof body.text !== 'string') return null
+    return { text: body.text, check: body.check === true }
+  } catch {
+    return null
+  }
+}
+
+export async function getPrivacy(): Promise<PrivacyInfo> {
+  try {
+    const { status, body } = await call('/privacy')
+    if (status !== 200) throw new Error(String(status))
+    const opt = Array.isArray(body.optInChats) ? body.optInChats.length : 0
+    const models = Array.isArray(body.models) ? body.models.join(', ') : str(body.models)
+    return {
+      lines: [
+        `Only ${opt} opted-in chats read`,
+        body.storesMessageBodies === false ? 'Nothing stored · keys on server' : 'Message bodies are stored',
+        `${str(body.draftsLabel, 'AI draft')}: drafts by Claude`,
+        `Undo ${numOr(body.cancelWindowSec, CANCEL_WINDOW_SEC)}s · take back ${numOr(body.takebackWindowSec, TAKEBACK_WINDOW_SEC)}s`,
+        ...(models ? [`Models: ${models}`] : []),
+        ...(body.onlyOptInTextLeavesDevice === true ? ['Only opted-in text leaves device'] : []),
+      ],
+    }
+  } catch {
+    return { lines: ['Privacy info unavailable', 'Backend offline'] }
+  }
+}
+
+const numOr = (v: unknown, d: number): number => (typeof v === 'number' ? v : d)
+
+/** Push channel: `send` state changes and `inbox` pings. Reconnects with a fixed 3 s back-off. */
+export function connectPush(onEvent: (e: Json) => void): () => void {
+  let ws: WebSocket | null = null
+  let stopped = false
+  const open = () => {
+    if (stopped) return
+    try {
+      ws = new WebSocket(BACKEND_WS + '/ws')
+    } catch {
+      setTimeout(open, 3000)
+      return
+    }
+    ws.onmessage = (m) => {
+      try {
+        onEvent(JSON.parse(String(m.data)) as Json)
+      } catch {
+        /* ignore malformed push */
+      }
+    }
+    ws.onclose = () => {
+      if (!stopped) setTimeout(open, 3000)
+    }
+    ws.onerror = () => ws?.close()
+  }
+  open()
+  return () => {
+    stopped = true
+    ws?.close()
+  }
+}
