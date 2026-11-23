@@ -11,7 +11,7 @@ import {
 import * as api from './api'
 import { eventLine, rootAction } from './gestures'
 import { RETRY_MS, isSetupDone, markSetupDone } from './setup'
-import { render, type Screen } from './screens'
+import { render, showable, type Screen } from './screens'
 import { SttSession, toBytes } from './stt'
 import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC, type Card, type Gesture, type SendPublic } from './types'
 
@@ -211,7 +211,8 @@ async function onGesture(g: Gesture): Promise<void> {
           go({ kind: 'message', text: ok ? `Muted ${s.card.sender} for 1h` : 'Mute failed' })
         } else {
           const text = s.card.drafts[s.sel]?.text
-          if (text) {
+          // only send what the card showed in full
+          if (text && showable(text)) {
             screen = { kind: 'sending', name: s.card.sender, text, secs: CANCEL_WINDOW_SEC }
             draw()
             await startSend(s.card.chatId, s.card.sender, text)
@@ -229,7 +230,7 @@ async function onGesture(g: Gesture): Promise<void> {
         if (s.tidy) go({ ...s, showTidy: !s.showTidy })
       } else if (g === 'tap') {
         const shown = (s.showTidy && s.tidy ? s.tidy : s.raw).trim()
-        if (shown && card) {
+        if (shown && card && showable(shown)) {
           screen = { kind: 'sending', name: card.sender, text: shown, secs: CANCEL_WINDOW_SEC }
           draw()
           await startSend(card.chatId, card.sender, shown)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_COLS, MAX_LINES, clip, render, wrap, type Screen } from '../src/screens'
+import { MAX_COLS, MAX_LINES, clip, render, showable, wrap, type Screen } from '../src/screens'
 import type { Card } from '../src/types'
 
 const LONG =
@@ -86,8 +86,55 @@ describe('word-safe clipping', () => {
       { kind: 'sending', name: 'Anna', text: LONG, secs: 3 } as Screen,
       { kind: 'message', text: LONG } as Screen,
     ]) {
-      for (const l of render(s)) expect(wordSafe(l, LONG + ' You said: Tap send · double-tap discard Sending to Anna in 3s Double-tap to cancel Tap: back')).toBe(true)
+      for (const l of render(s)) expect(wordSafe(l, LONG + ' You said: Tap send · double-tap discard Sending to Anna in 3s Double-tap to cancel Tap: back Too long to show in full Hold: say it shorter Double-tap: discard 3s · double-tap cancel · to Anna')).toBe(true)
     }
+  })
+})
+
+// Real drafts are <=30 chars (BUILD-SPEC §8); the v1 demo card cut these to ~3 words.
+const DEMO = [
+  'Yes, 4:15 works, see you then',
+  'Can we do 5 instead?',
+  "Sorry, can't make it today",
+  'Absolutely, sending it tonight',
+  'Ok',
+  'Need two more days, is it ok?',
+  'Supercalifragilistic works!!!',
+]
+const norm = (ls: string[]) => ls.map((l) => l.replace(/^[> ] ?/, '').trim()).join(' ')
+
+describe('selected draft is always shown in full (fullreply)', () => {
+  for (const text of DEMO) {
+    for (const check of [false, true]) {
+      it(`"${text}" check=${check}`, () => {
+        const c = card({ drafts: [{ text: 'Yes', check: false, ai: true }, { text, check, ai: true }, { text: 'No', check: false, ai: false }] })
+        const lines = render({ kind: 'card', card: c, sel: 1 })
+        expect(lines.length).toBeLessThanOrEqual(MAX_LINES)
+        for (const l of lines) expect(l.length).toBeLessThanOrEqual(MAX_COLS)
+        expect(norm(lines.slice(1, 3))).toContain(text)
+        expect(lines.join('\n')).not.toContain('…')
+        expect(lines[3]).toContain('2/3')
+        if (check) expect(lines[3]).toContain('check facts')
+        else expect(lines[3]).not.toContain('check')
+        const send = render({ kind: 'sending', name: 'Niteesh', text, secs: 5 })
+        expect(norm(send.slice(1, -1))).toBe(text)
+      })
+    }
+  }
+  it('every screen that may send shows the whole text or refuses', () => {
+    for (const text of [LONG, LONG.slice(0, 70), LONG.slice(0, 110)]) {
+      const t = render({ kind: 'transcript', raw: text, tidy: null, showTidy: false })
+      expect(t.join(' ')).not.toContain('…')
+      if (showable(text)) expect(t.join(' ').replace(/\s+/g, ' ')).toContain(text.trim())
+      else expect(t[0]).toBe('Too long to show in full')
+      const c = render({ kind: 'card', card: card({ drafts: [{ text, check: false, ai: true }] }), sel: 0 })
+      for (const l of c) expect(l.length).toBeLessThanOrEqual(MAX_COLS)
+      if (showable(text)) expect(c.join(' ').replace(/^> |\s+/g, ' ')).toContain(text.split(' ').slice(-3).join(' '))
+    }
+  })
+  it('long-card draft that cannot fit is refused, not cut', () => {
+    expect(showable(longCard.drafts[0]!.text)).toBe(false)
+    expect(render({ kind: 'card', card: longCard, sel: 0 })[1]).toBe('Draft too long to show in full')
   })
 })
 
@@ -95,12 +142,15 @@ describe('content', () => {
   it('card matches the mock-up', () => {
     const t = render({ kind: 'card', card: card(), sel: 0 })
     expect(t[0]).toBe('Niteesh · Wants you to call at 4')
-    expect(t[2]).toContain('>1 !Yes, 4 works') // F6: check flag
-    expect(t[3]).toContain('3 Not today')
-    expect(t[3]).toContain('Mute 1h')
+    expect(t[1]).toBe('> Yes, 4 works')
+    expect(t[2]).toBe('  AI draft · hold: speak')
+    expect(t[3]).toBe('1/3 check facts  ring: next  tap: send')
+    expect(render({ kind: 'card', card: card(), sel: 2 })[3]).toBe('3/3  ring: next  tap: send')
   })
-  it('selection marker moves', () => {
-    expect(render({ kind: 'card', card: card(), sel: 3 })[3]).toContain('>M Mute 1h')
+  it('ring past the drafts selects mute', () => {
+    const t = render({ kind: 'card', card: card(), sel: 3 })
+    expect(t[1]).toBe('> Mute Niteesh for 1h')
+    expect(t[2]).toBe('M  ring: refresh  tap: mute')
   })
   it('no glyph the glasses font lacks (U+2713 drew blank in the simulator)', () => {
     for (const [, sc] of screens) for (const l of render(sc)) expect(l).not.toMatch(/\u2713/)

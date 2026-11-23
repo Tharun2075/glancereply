@@ -33,15 +33,16 @@ describe('F3 backend offline', () => {
 })
 
 describe('F6 check flag', () => {
-  it('shows "!" before a draft flagged check', () => {
+  it('names the check on the hint line, not a bare "!"', () => {
     const card = {
       chatId: 'c', sender: 'Ana', gist: 'dinner?', reasons: [],
       drafts: [{ text: 'Yes 7pm', check: true, ai: true }, { text: 'No', check: false, ai: true }],
     }
     const lines = render({ kind: 'card', card: card as never, sel: 0 })
-    expect(lines[2]).toMatch(/>1 !Yes 7pm/)
-    expect(lines[2]).toMatch(/ 2 No/)
-    expect(lines[2]).not.toMatch(/!No/)
+    expect(lines[1]).toBe('> Yes 7pm')
+    expect(lines[3]).toMatch(/^1\/2 check facts/)
+    expect(render({ kind: 'card', card: card as never, sel: 1 })[3]).not.toMatch(/check/)
+    expect(lines.join(' ')).not.toMatch(/!/)
   })
   it('empty hint names the new gestures', () => {
     expect(render({ kind: 'empty' }).join(' ')).toMatch(/Tap: refresh · double-tap: exit/)

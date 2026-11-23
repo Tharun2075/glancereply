@@ -1,6 +1,6 @@
 // Pure state -> text. Glasses screen: monochrome, <= 4 lines, <= 40 chars each, word-safe.
 import { offlineLines } from './setup'
-import type { Card } from './types'
+import type { Card, Draft } from './types'
 
 export const MAX_LINES = 4
 export const MAX_COLS = 40
@@ -76,31 +76,51 @@ export function wrap(s: string, maxLines: number, cols = MAX_COLS): string[] {
   return lines.slice(0, maxLines)
 }
 
-/** Clip each line, drop anything past MAX_LINES. */
+/** Drop anything past MAX_LINES; clip only an over-long line (keeps indents and double spaces). */
 function fit(lines: string[]): string[] {
-  return lines.slice(0, MAX_LINES).map((l) => clip(l))
+  return lines.slice(0, MAX_LINES).map((l) => (l.length <= MAX_COLS ? l : clip(l)))
 }
 
-function cell(marker: boolean, label: string, text: string, width: number): string {
-  const head = `${marker ? '>' : ' '}${label} `
-  const body = clip(text, Math.max(3, width - head.length))
-  return (head + body).padEnd(width, ' ')
+/** Lines of the text being sent: never ellipsized, so the user reads every word before it goes. */
+export const SEND_LINES = 3
+const INDENT = '  '
+
+/** Wrap `s` into at most `maxLines` lines, or null when it would need an ellipsis. */
+export function wrapWhole(s: string, maxLines: number, cols = MAX_COLS): string[] | null {
+  const full = words(s).join(' ')
+  if (!full) return null
+  const lines = wrap(full, maxLines, cols)
+  return lines.join(' ') === full ? lines : null
 }
 
+/** True when `s` can be shown in full on the send/confirm screens. */
+export function showable(s: string): boolean {
+  return wrapWhole(s, SEND_LINES) !== null
+}
+
+/**
+ * Card: line 1 sender + gist; then the SELECTED draft in full (word-wrapped, never ellipsized);
+ * last line position + hints. A draft too long to show cannot be sent from the card.
+ */
 export function cardLines(card: Card, sel: number): string[] {
-  // "!" marks a draft the backend flagged for a check (names, numbers, promises)
-  const d = (i: number) => {
-    const dr = card.drafts[i]
-    return dr ? (dr.check ? '!' : '') + dr.text : '-'
+  const n = card.drafts.length
+  const head = clip(`${card.sender} · ${card.gist}`)
+  if (sel >= n) {
+    return [head, ...wrap(`> Mute ${card.sender} for 1h`, 2), 'M  ring: refresh  tap: mute']
   }
-  const reasons = card.reasons.length ? card.reasons.join(' · ') : 'needs you'
-  const w = MAX_COLS / 2
-  return [
-    clip(`${card.sender} · ${card.gist}`),
-    clip(`AI draft · ${reasons}`),
-    (cell(sel === 0, '1', d(0), w) + cell(sel === 1, '2', d(1), w)).trimEnd(),
-    (cell(sel === 2, '3', d(2), w) + cell(sel === 3, 'M', 'Mute 1h', w)).trimEnd(),
-  ]
+  const dr = card.drafts[sel] as Draft
+  const pos = `${sel + 1}/${n}`
+  const foot = `${pos}${dr.check ? ' check facts' : ''}  ring: next  tap: send`
+  const body = wrapWhole(dr.text, 2, MAX_COLS - INDENT.length)
+  if (body) {
+    const shown = body.map((l, i) => (i === 0 ? '> ' : INDENT) + l)
+    const label = INDENT + (dr.ai ? 'AI draft · hold: speak' : 'Quick reply · hold: speak')
+    return [head, ...shown, ...(shown.length < 2 ? [label] : []), foot]
+  }
+  // Rare (backend clips drafts to 30 chars): give the header line to the draft too.
+  const tall = wrapWhole(dr.text, SEND_LINES)
+  if (tall) return [...tall, foot]
+  return [head, 'Draft too long to show in full', 'Hold: speak your own reply', `${pos}  ring: next`]
 }
 
 export function render(s: Screen): string[] {
@@ -119,14 +139,19 @@ export function render(s: Screen): string[] {
       const shown = s.showTidy && s.tidy ? s.tidy : s.raw
       if (!shown.trim()) return ["Didn't catch that - hold to retry", 'Double-tap: back']
       const label = s.tidy ? (s.showTidy ? 'Tidied (ring: raw):' : 'You said (ring: tidy):') : 'You said:'
-      return [label, ...wrap(shown, 2), 'Tap send · double-tap discard']
+      const two = wrapWhole(shown, 2)
+      if (two) return [label, ...two, 'Tap send · double-tap discard']
+      const tall = wrapWhole(shown, SEND_LINES)
+      if (tall) return [...tall, 'Tap send · double-tap discard']
+      return ['Too long to show in full', 'Hold: say it shorter', 'Double-tap: discard']
     }
-    case 'sending':
-      return [
-        clip(`Sending to ${s.name} in ${s.secs}s`),
-        ...wrap(s.text, 2),
-        'Double-tap to cancel',
-      ]
+    case 'sending': {
+      const two = wrapWhole(s.text, 2)
+      if (two) return [clip(`Sending to ${s.name} in ${s.secs}s`), ...two, 'Double-tap to cancel']
+      // not reached from the app: main.ts only sends showable() text
+      const tall = wrapWhole(s.text, SEND_LINES) ?? wrap(s.text, SEND_LINES)
+      return [clip(`${s.secs}s · double-tap cancel · to ${s.name}`), ...tall]
+    }
     case 'sent':
       return [
         clip(`Sent to ${s.name}`),
