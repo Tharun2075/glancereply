@@ -4,7 +4,7 @@ import {
   TextContainerUpgrade, AudioInputSource,
 } from '@evenrealities/even_hub_sdk';
 
-const BACKEND_WS = (import.meta.env.VITE_BACKEND_WS || 'ws://127.0.0.1:18787') + '/stt';
+const BACKEND_WS = (import.meta.env.VITE_BACKEND_WS || 'ws://127.0.0.1:18787') + '/stt?token=' + encodeURIComponent(import.meta.env.VITE_GLR_TOKEN || '');
 const NAMES = { 0: 'click', 1: 'up', 2: 'down', 3: 'double_click', 9: 'long_press', 10: 'long_press_release' };
 let ws = null;
 let queue = [];

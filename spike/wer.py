@@ -8,6 +8,21 @@ import websockets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = os.environ.get("STT_URL", "ws://127.0.0.1:18787/stt")
+
+def glr_token():
+    """Per-install token (F5): GLR_TOKEN env, else backend/.env. Never printed."""
+    if os.environ.get("GLR_TOKEN"):
+        return os.environ["GLR_TOKEN"]
+    try:
+        for line in open(os.path.join(HERE, "..", "backend", ".env")):
+            if line.startswith("GLR_TOKEN="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+if "token=" not in URL and glr_token():
+    URL += ("&" if "?" in URL else "?") + "token=" + glr_token()
 MAX_WER = float(os.environ.get("MAX_WER", "15"))
 FRAME = 3200
 

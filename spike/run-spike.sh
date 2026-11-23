@@ -95,15 +95,18 @@ send_input() { # send_input <action>  (JSON through a file, not argv)
     "http://127.0.0.1:$aport/api/input" > /dev/null
 }
 
-# --- 1. backend
+# --- 1. backend (F5: every route wants the per-install token; env or backend/.env, never printed)
+GLR_TOKEN="${GLR_TOKEN:-$(sed -n 's/^GLR_TOKEN=//p' "$here/../backend/.env" 2> /dev/null | head -1)}"
+export GLR_TOKEN
+hdr=(-H "x-glr-token: $GLR_TOKEN")
 if [ "${STUB:-0}" = 1 ]; then
   python3 -c 'import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(("127.0.0.1",18787))==0 else 1)' &&
     die "port 18787 is busy; stop the process on it first"
   STUB_PORT=18787 python3 "$here/stub-backend.py" > "$out/backend.log" 2>&1 &
   pids+=($!)
 fi
-wait_for "backend $BACKEND/health" 15 curl -fsS "$BACKEND/health" || die "backend not answering at $BACKEND"
-curl -fsS "$BACKEND/health" -o "$out/health.json"
+wait_for "backend $BACKEND/health" 15 curl -fsS "${hdr[@]}" "$BACKEND/health" || die "backend not answering at $BACKEND"
+curl -fsS "${hdr[@]}" "$BACKEND/health" -o "$out/health.json"
 stub_backend=0
 grep -q '"stub"' "$out/health.json" && stub_backend=1
 
