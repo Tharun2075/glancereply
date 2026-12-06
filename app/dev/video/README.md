@@ -8,3 +8,4 @@ How `docs/demo-30s.mp4` and `docs/demo.gif` were made (simulator, demo mode, no 
 4. Captions are burned in with our caption tool (`house-captions base.mp4 --words words.json`); the GIF is `ffmpeg` with a 64-colour palette, 800 px wide, 8 fps.
 
 The simulator has no hold gesture, so dictation is not in the clip.
+5. `python <repo>/app/dev/video/og.py <repo>/docs/og.png` (in `<workdir>`) makes the 1280x640 link-preview image from the first shot.

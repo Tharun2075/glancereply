@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlanceReply: reply to Telegram from Even Realities G2 smart glasses (free, open source)</title>
+<meta name="description" content="Free, open-source Even Realities G2 app: answer Telegram chats from your smart glasses HUD. Claude writes three AI reply drafts, whisper.cpp voice dictation runs on your Mac, 60 s take-back. MIT.">
+<meta name="keywords" content="Even Realities G2, G2 glasses, smart glasses, AR glasses, HUD, Even Hub, Telegram, AI reply, Claude, voice dictation, whisper.cpp, open source">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://tharun2075.github.io/glancereply/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GlanceReply">
+<meta property="og:title" content="GlanceReply: reply to Telegram from Even Realities G2 smart glasses">
+<meta property="og:description" content="Claude drafts, you tap to send. Voice dictation with whisper.cpp on your Mac. 60 s take-back. Free and open source (MIT).">
+<meta property="og:url" content="https://tharun2075.github.io/glancereply/">
+<meta property="og:image" content="https://tharun2075.github.io/glancereply/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="GlanceReply: a Telegram chat card with an AI reply draft on the Even Realities G2 HUD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GlanceReply: reply to Telegram from Even Realities G2 smart glasses">
+<meta name="twitter:description" content="Claude drafts, you tap to send. whisper.cpp dictation on your Mac. Free and open source.">
+<meta name="twitter:image" content="https://tharun2075.github.io/glancereply/og.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GlanceReply","applicationCategory":"CommunicationApplication","operatingSystem":"macOS, Even Realities G2","description":"Answer Telegram chats from Even Realities G2 smart glasses with Claude reply drafts and local whisper.cpp voice dictation.","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"https://github.com/Tharun2075/glancereply","softwareVersion":"0.2.0"}
+</script>
+<style>
+:root{--bg:#F6F5FA;--surface:#FFFFFF;--ink:#12141A;--muted:#4A5060;--line:#C9CCD8;--accent:#602043;--tint:#F3E3E8;--success:#17663A}
+@media (prefers-color-scheme:dark){:root{--bg:#0D0F14;--surface:#151923;--ink:#EEF0F5;--muted:#A3A9B8;--line:#2B3140;--accent:#FC97A1;--tint:#2A1A20;--success:#5FD08A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font:400 clamp(2.4rem,9vw,3.6rem)/1.05 "Instrument Serif",Georgia,serif;margin:0 0 .75rem}
+h2{font:400 1.9rem/1.2 "Instrument Serif",Georgia,serif;margin:2.5rem 0 .5rem}
+.lede{font-size:1.15rem;color:var(--muted);margin:0 0 1.5rem}
+a{color:var(--accent)}
+.btn{display:inline-block;background:var(--accent);color:var(--bg);text-decoration:none;padding:.7rem 1.1rem;border-radius:.5rem;font-weight:600;margin:0 .5rem .5rem 0}
+.btn.alt{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+figure{margin:1.5rem 0;background:var(--surface);border:1px solid var(--line);border-radius:.75rem;padding:.5rem}
+figure img,figure video{display:block;width:100%;height:auto;border-radius:.5rem}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:1rem;overflow-x:auto;font:14px/1.5 "Geist Mono",ui-monospace,Menlo,monospace}
+ul{padding-left:1.2rem}li{margin:.35rem 0}
+.note{background:var(--tint);border-radius:.5rem;padding:.9rem 1rem;font-size:.95rem}
+.tag{color:var(--success);font-family:"Geist Mono",ui-monospace,monospace;font-size:.9rem}
+footer{color:var(--muted);font-size:.9rem;margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<p class="tag">Even Realities G2 · free · open source (MIT)</p>
+<h1>Reply to Telegram from your smart glasses</h1>
+<p class="lede">GlanceReply puts the one chat that needs you on the HUD of your Even Realities G2 AR glasses. Claude writes three short reply drafts; you read one and tap to send, or hold to dictate your own with whisper.cpp on your Mac. 5 s to cancel, 60 s to take it back.</p>
+<a class="btn" href="https://github.com/Tharun2075/glancereply">Get the source on GitHub</a>
+<a class="btn alt" href="https://github.com/Tharun2075/glancereply#try-it-in-1-minute-no-glasses-no-keys">Try the 1-minute demo</a>
+<figure><img src="demo.gif" width="800" height="450" alt="The G2 display: a chat card from Maya, an AI draft, tap to send, then double-tap to take it back"></figure>
+
+<h2>Try it in 1 minute</h2>
+<p>No glasses and no keys needed. Demo mode opens the Even Hub simulator with sample chats; nothing is sent anywhere.</p>
+<pre>git clone https://github.com/Tharun2075/glancereply
+cd glancereply/app
+npm ci &amp;&amp; npm run demo</pre>
+
+<h2>Why it is different</h2>
+<ul>
+<li><strong>Runs on your own Mac.</strong> No cloud service and no account with us.</li>
+<li><strong>Your keys stay in the macOS keychain.</strong> Bring your own Telegram api_id/hash and Claude API key.</li>
+<li><strong>You always send.</strong> Every draft is labelled AI draft, with a "check facts" flag when it names a time, number or person that is not in the chat.</li>
+<li><strong>Voice stays local.</strong> whisper.cpp turns speech into text on your computer.</li>
+<li><strong>A pattern for other G2 apps.</strong> The README shows how an Even Hub app talks to a backend on your own computer: LAN whitelist, per-install token, host and origin checks.</li>
+</ul>
+
+<h2>Watch 30 seconds</h2>
+<figure><video src="demo-30s.mp4" controls muted playsinline preload="none" poster="og.png" width="1920" height="1080"></video></figure>
+
+<p class="note">Uses the Telegram API; not affiliated with or endorsed by Telegram or Even Realities. The last few messages of chats you opt in go to the Claude API to write drafts; nothing is stored. Telegram watches API logins, so use it at your own risk and run only one backend per login.</p>
+
+<footer>GlanceReply v0.2.0 · MIT · built for the Even Realities Heads Up Hackathon by Thatched · <a href="https://github.com/Tharun2075/glancereply/blob/main/CHANGELOG.md">changelog</a></footer>
+</main>
+</body>
+</html>
