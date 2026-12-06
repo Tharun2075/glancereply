@@ -8,7 +8,7 @@ On your own Mac, with your own keys: GlanceReply shows the one chat that needs y
 
 > **Uses the Telegram API. Not affiliated with or endorsed by Telegram.**
 > **Drafts are AI-written; you read and tap to send.** Nothing goes out without your tap: you get 5 s to cancel and 60 s to take it back.
-> **Privacy:** the last few messages (up to 5) of each chat you opted in go to Claude to rank chats and write drafts. Nothing is stored and nothing is trained on (see [Privacy](#privacy)).
+> **Privacy:** the last few messages (up to 5) of each chat you opted in go to Claude to rank chats and write drafts. GlanceReply stores nothing, and Anthropic does not train on API inputs (see [Privacy](#privacy)).
 > **Use at your own risk: Telegram watches API logins**, and new accounts more closely. **Do not run two backends on one login.**
 
 ## Try it in 1 minute (no glasses, no keys)
