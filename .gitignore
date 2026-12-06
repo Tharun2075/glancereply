@@ -9,3 +9,7 @@ models/
 .DS_Store
 !.env.example
 backend/config.json
+
+# private builds: your LAN IP and per-install token live only in these
+*.ehpk
+app/app.local.json

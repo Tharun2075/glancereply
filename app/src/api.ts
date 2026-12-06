@@ -2,11 +2,14 @@ import type { Card, CardResult, PrivacyInfo, SendPublic, SendStartResult, Takeba
 import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC } from './types'
 
 // Must equal the app.json network whitelist (127.0.0.1 reaches only the simulator, not real glasses).
+// ./setup.sh puts your Mac's LAN address in app/.env.local (VITE_GLR_HOST, never committed) for real glasses.
 // Dev builds may point at another local port (?backend=PORT) when 18787 is held by another job.
 const devPort = import.meta.env.DEV ? new URLSearchParams(location.search).get('backend') : null
 const PORT = devPort && /^\d{2,5}$/.test(devPort) ? devPort : '18787'
-export const BACKEND = `http://127.0.0.1:${PORT}`
-export const BACKEND_WS = `ws://127.0.0.1:${PORT}`
+const envHost = import.meta.env.VITE_GLR_HOST ?? ''
+const HOST = /^[0-9.]{7,15}$|^[a-z0-9.-]+\.local$/i.test(envHost) ? envHost : '127.0.0.1'
+export const BACKEND = `http://${HOST}:${PORT}`
+export const BACKEND_WS = `ws://${HOST}:${PORT}`
 // Per-install token from backend/scripts/setup-token.sh, baked in at build time (app/.env.local).
 export const TOKEN: string = import.meta.env.VITE_GLR_TOKEN ?? ''
 /** WebSocket URL with the token (browsers cannot set headers on a WS upgrade). */

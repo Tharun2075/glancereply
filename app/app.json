@@ -2,21 +2,33 @@
   "package_id": "com.thatched.glancereply",
   "edition": "202601",
   "name": "GlanceReply",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_app_version": "2.0.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "description": "One Telegram chat that needs you, three short drafts, send with a tap.",
   "author": "Thatched",
   "language": "en",
+  "supported_languages": [
+    "en"
+  ],
   "permissions": [
-    { "name": "g2-microphone", "desc": "Hold the touchpad to dictate a reply." },
+    {
+      "name": "g2-microphone",
+      "desc": "Hold the touchpad to dictate a reply."
+    },
     {
       "name": "network",
       "desc": "Talks to the GlanceReply backend on this computer.",
       "whitelist": [
-        { "origin": "http://127.0.0.1:18787", "desc": "GlanceReply backend (cards, send, take-back)" },
-        { "origin": "ws://127.0.0.1:18787", "desc": "GlanceReply backend push and speech-to-text" }
+        {
+          "origin": "http://127.0.0.1:18787",
+          "desc": "GlanceReply backend (cards, send, take-back)"
+        },
+        {
+          "origin": "ws://127.0.0.1:18787",
+          "desc": "GlanceReply backend push and speech-to-text"
+        }
       ]
     }
   ]
