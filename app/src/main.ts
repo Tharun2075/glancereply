@@ -8,12 +8,15 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
 } from '@evenrealities/even_hub_sdk'
-import * as api from './api'
+import * as live from './api'
+import { DEMO, DemoStt, createDemoApi } from './demo'
 import { eventLine, rootAction } from './gestures'
 import { RETRY_MS, isSetupDone, markSetupDone } from './setup'
 import { render, showable, type Screen } from './screens'
 import { SttSession, toBytes } from './stt'
 import { CANCEL_WINDOW_SEC, TAKEBACK_WINDOW_SEC, type Card, type Gesture, type SendPublic } from './types'
+
+const api = DEMO ? createDemoApi() : live
 
 const CONTAINER_ID = 1
 const CONTAINER_NAME = 'card'
@@ -24,7 +27,7 @@ let screen: Screen = { kind: 'loading' }
 let gen = 0
 let card: Card | null = null
 let cur: { send: SendPublic; name: string } | null = null
-let stt: SttSession | null = null
+let stt: SttSession | DemoStt | null = null
 let chatForTidy = ''
 let tick: ReturnType<typeof setInterval> | null = null
 let uiQueue: Promise<unknown> = Promise.resolve()
@@ -33,7 +36,7 @@ let retry: ReturnType<typeof setTimeout> | null = null
 // ---- drawing -------------------------------------------------------------
 
 function draw(): void {
-  const text = render(screen).join('\n')
+  const text = render(screen, DEMO).join('\n')
   // Message text only reaches the console in dev builds (simulator proof); never in production.
   console.log(`[glancereply] screen ${screen.kind}${import.meta.env.DEV ? ': ' + text.replace(/\n/g, ' | ') : ''}`)
   uiQueue = uiQueue.then(() =>
@@ -150,6 +153,10 @@ async function startDictation(): Promise<void> {
   chatForTidy = card.chatId
   go({ kind: 'voice' })
   stt?.abort()
+  if (DEMO) {
+    stt = new DemoStt() // demo: no mic, no socket; release "hears" a fixed sentence
+    return
+  }
   stt = new SttSession()
   const ok = await bridge.audioControl(true, AudioInputSource.Glasses).catch(() => false)
   if (!ok && screen.kind === 'voice') {
@@ -331,7 +338,7 @@ async function boot(): Promise<void> {
           borderRadius: 0,
           paddingLength: 8,
           isEventCapture: 1,
-          content: render(screen).join('\n'),
+          content: render(screen, DEMO).join('\n'),
         }),
       ],
     }),

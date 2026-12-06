@@ -123,7 +123,18 @@ export function cardLines(card: Card, sel: number): string[] {
   return [head, 'Draft too long to show in full', 'Hold: speak your own reply', `${pos}  ring: next`]
 }
 
-export function render(s: Screen): string[] {
+/** Demo mode marks every send screen so nobody thinks a sample reply really went out. */
+export const DEMO_NOTE = 'demo: not sent'
+
+export function render(s: Screen, demo = false): string[] {
+  const lines = renderScreen(s)
+  if (!demo) return lines
+  if (s.kind === 'sending') return [...lines.slice(0, 3), `Double-tap cancel · ${DEMO_NOTE}`]
+  if (s.kind === 'sent') return [clip(`Demo: not sent to ${s.name}`), ...lines.slice(1)]
+  return lines
+}
+
+function renderScreen(s: Screen): string[] {
   switch (s.kind) {
     case 'loading':
       return ['GlanceReply', 'Loading…']
