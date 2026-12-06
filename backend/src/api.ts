@@ -74,7 +74,10 @@ export async function buildApp(deps: AppDeps): Promise<App> {
     if (!LOCAL_HOSTS.has(host)) return reply.code(421).send({ error: 'bad_host' });
     if (req.method === 'OPTIONS') return; // CORS preflight carries no custom headers; @fastify/cors answers it
     const origin = req.headers.origin;
-    if (origin !== undefined && !originAllowed(origin)) return reply.code(403).send({ error: 'bad_origin' });
+    if (origin !== undefined && !originAllowed(origin)) {
+      log('bad_origin', { origin: origin.slice(0, 100) }); // names the origin to add to GLANCEREPLY_ORIGINS
+      return reply.code(403).send({ error: 'bad_origin' });
+    }
     let given: unknown = req.headers['x-glr-token'];
     if (given === undefined && String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') {
       given = new URL(req.url, 'http://x').searchParams.get('token') ?? undefined;
